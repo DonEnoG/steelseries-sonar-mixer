@@ -151,12 +151,6 @@ Names and comments are in German. A small dictionary: *Ausgang* output, *Eingang
 
 I'm Nurettin Öcel, founder of [Scalpello](https://scalpello.de/), an IT and design agency. I had to open SteelSeries GG every single time I wanted to switch devices, and it really annoyed me. So I built my own little mixer, and now I'm sharing it with you.
 
-## Related projects
-
-- [SonarMiniMixer](https://github.com/msftMyt/SonarMiniMixer), another tray controller for Sonar
-- [sonar-rev](https://github.com/wex/sonar-rev), notes on Sonar's local interface
-- [steelseries-sonar-py](https://github.com/Mark7888/steelseries-sonar-py), control Sonar from Python
-
 ## License
 
 The code and the icons are under the [MIT License](LICENSE). The typeface is a modified version of [Inter](https://github.com/rsms/inter) under the [SIL Open Font License](src/schrift/OFL.txt), see [src/schrift/README.md](src/schrift/README.md). The photo `src/foto.jpg` shows the author and is not part of the MIT License. If you publish your own version, please replace it.
