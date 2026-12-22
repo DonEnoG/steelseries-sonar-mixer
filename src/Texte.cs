@@ -112,7 +112,7 @@ namespace SonarMixer
         public static string Entwickler { get { return T("Developer: ", "Entwickler: ", "Desarrollador: ", "Développeur : ", "Desenvolvedor: "); } }
         public static string EntwicklerName { get { return "Nurettin Öcel"; } }
         public static string EntwicklerKarte { get { return Entwickler + EntwicklerName + ". " + Besuchen; } }       // fuer Vorleseprogramme
-        public static string Gruender { get { return T("I'm the founder of Scalpello, an IT and design agency.", "Ich bin der Gründer von Scalpello,\neiner IT- und Designagentur.", "Soy el fundador de Scalpello,\nuna agencia de informática y diseño.", "Je suis le fondateur de Scalpello,\nune agence informatique et design.", "Sou o fundador da Scalpello,\numa agência de TI e design."); } }
+        public static string Gruender { get { return T("Founder of Scalpello,\nan IT and design agency", "Gründer von Scalpello,\neiner IT- und Designagentur", "Fundador de Scalpello,\nagencia de TI y diseño", "Fondateur de Scalpello,\nagence informatique et design", "Fundador da Scalpello,\nagência de TI e design"); } }
         public static string Besuchen { get { return T("Visit website", "Jetzt besuchen", "Visitar web", "Voir le site", "Visitar site"); } }
         public static string Weiter { get { return T("Next", "Weiter", "Siguiente", "Suivant", "Avançar"); } }
         public static string Schliessen { get { return T("Close", "Schließen", "Cerrar", "Fermer", "Fechar"); } }

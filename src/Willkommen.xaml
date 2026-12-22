@@ -10,24 +10,38 @@
        Die Karte ist so gross wie der Mixer selbst. Rundherum ist das Fenster durchsichtig, dort fliegt am Ende nur das Konfetti.
        Schriften, Knoepfe und die uebrigen Stile kommen aus Fenster.xaml, die Bewegung aus Willkommen.cs. -->
   <Window.Resources>
-    <!-- Der Weg zur Internetseite, auf Violett: das Foto vom Entwickler und daneben der kleine Knopf. Beides zusammen ist ein Knopf. -->
-    <Style x:Key="Pille" TargetType="Button">
-      <Setter Property="Foreground" Value="#FFFFFF"/>
+    <!-- Wer das hier gebaut hat, auf Violett: Foto, Name, was er macht und der Weg zur Internetseite. Alles in einem Kasten, damit man sieht, dass es zusammengehoert. Der ganze Kasten ist ein Knopf.
+         Die Schriften kommen ueber den Knopf herein: in einer Vorlage dieser Datei sind die Stile aus Fenster.xaml nicht mehr zu finden, wenn sie gebraucht wird. -->
+    <Style x:Key="Visitenkarte" TargetType="Button">
+      <Setter Property="Height" Value="72"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Fokus}"/>
       <Setter Property="ToolTip" Value="scalpello.de"/>
+      <Setter Property="FontFamily" Value="{StaticResource Klein}"/>
+      <Setter Property="Tag" Value="{StaticResource KleinFett}"/>
+      <Setter Property="AutomationProperties.Name" Value="{Binding Path=(t:Texte.EntwicklerKarte)}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <StackPanel Orientation="Horizontal" Background="Transparent">
-              <Ellipse Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality"><Ellipse.Fill><ImageBrush ImageSource="{x:Static t:Foto.Bild}"/></Ellipse.Fill></Ellipse>
-              <Border x:Name="G" Height="28" Margin="12,0,0,0" VerticalAlignment="Center" Background="#3D50C4" CornerRadius="4" Padding="14,0"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-            </StackPanel>
-            <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="G" Property="Background" Value="#FFFFFF"/></Trigger></ControlTemplate.Triggers>
+            <Border Background="#3D50C4" CornerRadius="4" Padding="12,0">
+              <DockPanel>
+                <Ellipse Width="48" Height="48" RenderOptions.BitmapScalingMode="HighQuality"><Ellipse.Fill><ImageBrush ImageSource="{x:Static t:Foto.Bild}"/></Ellipse.Fill></Ellipse>
+                <Border x:Name="G" DockPanel.Dock="Right" Height="28" Background="#5168F4" CornerRadius="4" Padding="12,0">
+                  <TextBlock x:Name="B" VerticalAlignment="Center" Text="{Binding Path=(t:Texte.Besuchen)}" FontFamily="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontSize="12" Foreground="#FFFFFF"/>
+                </Border>
+                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Path=(t:Texte.Entwickler)}" FontSize="12" Foreground="#D6DCFF"/>
+                    <TextBlock Text="{Binding Path=(t:Texte.EntwicklerName)}" FontSize="12" Foreground="#FFFFFF"/>
+                  </StackPanel>
+                  <TextBlock Margin="0,3,0,0" Text="{Binding Path=(t:Texte.Gruender)}" FontSize="11" LineHeight="15" Foreground="#D6DCFF"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="G" Property="Background" Value="#FFFFFF"/><Setter TargetName="B" Property="Foreground" Value="#3D50C4"/></Trigger></ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
-      <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#4B60DF"/></Trigger></Style.Triggers>
     </Style>
     <Style x:Key="Ueberschrift" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="{StaticResource Titel}"/><Setter Property="FontSize" Value="18"/><Setter Property="Foreground" Value="{DynamicResource fStark}"/>
@@ -141,8 +155,7 @@
             <t:Gesicht x:Name="Gesicht" HorizontalAlignment="Center" Cursor="Hand"/>
             <TextBlock Style="{StaticResource Ueberschrift}" Margin="0,8,0,0" FontSize="24" Text="{Binding Path=(t:Texte.Start4Titel)}"/>
             <TextBlock Style="{StaticResource Absatz}" Margin="0,7,0,0" LineHeight="20" Text="{Binding Path=(t:Texte.Start4)}"/>
-            <TextBlock Style="{StaticResource Absatz}" Margin="0,7,0,0" LineHeight="20" Text="{Binding Path=(t:Texte.Gruender)}"/>
-            <Button x:Name="Seite" Style="{StaticResource Pille}" Margin="0,12,0,0" HorizontalAlignment="Center" Content="{Binding Path=(t:Texte.Besuchen)}" FontFamily="{StaticResource KleinFett}" FontSize="12"/>
+            <Button x:Name="Seite" Style="{StaticResource Visitenkarte}" Margin="-14,16,-14,0"/>
           </StackPanel>
           </Grid>
         </Grid>

@@ -24,7 +24,7 @@ Sonar still does all the audio work. The mixer only operates it. It is an indepe
 
 | Outputs | Mic presets | Settings |
 | :---: | :---: | :---: |
-| <img src="docs/outputs.png" width="260" alt="The list of output devices, unfolded"> | <img src="docs/presets.png" width="260" alt="The list of favorite mic presets, unfolded"> | <img src="docs/settings.png" width="260" alt="The settings: language, theme, keyboard shortcut, start with Windows, show the intro again"> |
+| <img src="docs/outputs.png" width="240" alt="The list of output devices, unfolded"> | <img src="docs/presets.png" width="240" alt="The list of favorite mic presets, unfolded"> | <img src="docs/settings.png" width="240" alt="The settings: language, theme, keyboard shortcut, start with Windows, show the intro again"> |
 
 ## Requirements
 
@@ -43,7 +43,7 @@ To remove it, turn off **Start with Windows**, right-click the tray icon, choose
 
 <p align="center">
   <img src="docs/intro.png" width="300" alt="The first page of the intro">
-  <img src="docs/thanks.png" width="400" alt="The last page of the intro, with confetti">
+  <img src="docs/thanks.png" width="448" alt="The last page of the intro, with confetti and a card about the developer">
 </p>
 
 ## Build
