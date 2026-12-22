@@ -10,35 +10,37 @@
        Die Karte ist so gross wie der Mixer selbst. Rundherum ist das Fenster durchsichtig, dort fliegt am Ende nur das Konfetti.
        Schriften, Knoepfe und die uebrigen Stile kommen aus Fenster.xaml, die Bewegung aus Willkommen.cs. -->
   <Window.Resources>
-    <!-- Wer das hier gebaut hat, auf Violett: Foto, Name, was er macht und der Weg zur Internetseite. Alles in einem Kasten, damit man sieht, dass es zusammengehoert. Der ganze Kasten ist ein Knopf.
+    <!-- Wer das hier gebaut hat: Foto, ein Satz in Ich-Form und der Knopf zum Anfragen. Die Zeile ist gebaut wie die in den Einstellungen
+         und steht auf der letzten Seite unter dem Violett auf der Tafel. Die ganze Zeile ist ein Knopf.
+         Der kleine Knopf ist violett wie die Flaeche darueber: Orange gehoert auf dieser Seite dem grossen Knopf darunter.
          Die Schriften kommen ueber den Knopf herein: in einer Vorlage dieser Datei sind die Stile aus Fenster.xaml nicht mehr zu finden, wenn sie gebraucht wird. -->
     <Style x:Key="Visitenkarte" TargetType="Button">
-      <Setter Property="Height" Value="72"/>
+      <Setter Property="Height" Value="60"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Fokus}"/>
       <Setter Property="ToolTip" Value="scalpello.de"/>
       <Setter Property="FontFamily" Value="{StaticResource Klein}"/>
       <Setter Property="Tag" Value="{StaticResource KleinFett}"/>
-      <Setter Property="AutomationProperties.Name" Value="{Binding Path=(t:Texte.EntwicklerKarte)}"/>
+      <Setter Property="AutomationProperties.Name" Value="{Binding Path=(t:Texte.DankKarte)}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border Background="#3D50C4" CornerRadius="4" Padding="12,0">
+            <Border Background="Transparent" Padding="12,0">
               <DockPanel>
                 <Ellipse Width="48" Height="48" RenderOptions.BitmapScalingMode="HighQuality"><Ellipse.Fill><ImageBrush ImageSource="{x:Static t:Foto.Bild}"/></Ellipse.Fill></Ellipse>
-                <Border x:Name="G" DockPanel.Dock="Right" Height="28" Background="#5168F4" CornerRadius="4" Padding="12,0">
-                  <TextBlock x:Name="B" VerticalAlignment="Center" Text="{Binding Path=(t:Texte.Besuchen)}" FontFamily="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontSize="12" Foreground="#FFFFFF"/>
+                <Border x:Name="Knopf" DockPanel.Dock="Right" Height="28" VerticalAlignment="Center" Background="{DynamicResource fKnopf}" CornerRadius="4" Padding="12,0">
+                  <TextBlock x:Name="Wort" VerticalAlignment="Center" Text="{Binding Path=(t:Texte.Anfragen)}" FontFamily="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontSize="12" Foreground="{DynamicResource fKnopfText}"/>
                 </Border>
                 <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-                  <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="{Binding Path=(t:Texte.Entwickler)}" FontSize="12" Foreground="#D6DCFF"/>
-                    <TextBlock Text="{Binding Path=(t:Texte.EntwicklerName)}" FontSize="12" Foreground="#FFFFFF"/>
-                  </StackPanel>
-                  <TextBlock Margin="0,3,0,0" Text="{Binding Path=(t:Texte.Gruender)}" FontSize="11" LineHeight="15" Foreground="#D6DCFF"/>
+                  <TextBlock Text="{Binding Path=(t:Texte.IchBin)}" FontFamily="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontSize="13" Foreground="{DynamicResource fStark}"/>
+                  <TextBlock Margin="0,2,0,0" Text="{Binding Path=(t:Texte.Gruender)}" FontSize="11" LineHeight="14" Foreground="{DynamicResource fLeise}"/>
                 </StackPanel>
               </DockPanel>
             </Border>
-            <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="G" Property="Background" Value="#FFFFFF"/><Setter TargetName="B" Property="Foreground" Value="#3D50C4"/></Trigger></ControlTemplate.Triggers>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Knopf" Property="Background" Value="{DynamicResource fKnopfHell}"/><Setter TargetName="Wort" Property="Foreground" Value="{DynamicResource fKnopfTextHell}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Knopf" Property="Background" Value="{DynamicResource fKnopfTief}"/><Setter TargetName="Wort" Property="Foreground" Value="{DynamicResource fKnopfTextTief}"/></Trigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
@@ -62,7 +64,8 @@
         <Border x:Name="Balken" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="{DynamicResource fKnopf}" Visibility="Hidden"/>
       </Grid>
     </Border>
-    <Border x:Name="Flut" Width="390" Height="349" Margin="0,0,0,52" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource fKnopf}" CornerRadius="4" Visibility="Hidden">
+    <!-- Das Violett der letzten Seite. Es deckt den oberen Teil der Tafel, der Streifen darunter bleibt frei fuer die Zeile mit dem Foto und die Striche. -->
+    <Border x:Name="Flut" Width="390" Height="246" Margin="0,0,0,155" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource fKnopf}" CornerRadius="4,4,0,0" Visibility="Hidden">
       <Border.Clip><EllipseGeometry x:Name="FlutKreis" Center="195,375"/></Border.Clip>
     </Border>
     <t:Konfetti x:Name="Papier" Hoch="126"/>
@@ -148,15 +151,18 @@
             <TextBlock Style="{StaticResource Absatz}" Text="{Binding Path=(t:Texte.Start3)}"/>
           </StackPanel>
 
-          <!-- 4: danke, und von wem er ist. Ganz in Violett, damit man hier kurz haengen bleibt. Ein Klick auf das Gesicht: noch mal Konfetti. -->
+          <!-- 4: danke, und von wem er ist. Oben Violett, damit man hier kurz haengen bleibt. Ein Klick auf das Gesicht: noch mal Konfetti.
+               Darunter, auf der Tafel: wer das gebaut hat, und der Knopf zum Anfragen. -->
           <Grid Height="332" Visibility="Hidden">
+          <Grid Height="246" VerticalAlignment="Top">
           <StackPanel x:Name="Dank" VerticalAlignment="Center">
             <StackPanel.Resources><SolidColorBrush x:Key="fStark" Color="#FFFFFF"/><SolidColorBrush x:Key="fLeise" Color="#FFFFFF"/></StackPanel.Resources>
             <t:Gesicht x:Name="Gesicht" HorizontalAlignment="Center" Cursor="Hand"/>
             <TextBlock Style="{StaticResource Ueberschrift}" Margin="0,8,0,0" FontSize="24" Text="{Binding Path=(t:Texte.Start4Titel)}"/>
             <TextBlock Style="{StaticResource Absatz}" Margin="0,7,0,0" LineHeight="20" Text="{Binding Path=(t:Texte.Start4)}"/>
-            <Button x:Name="Seite" Style="{StaticResource Visitenkarte}" Margin="-14,16,-14,0"/>
           </StackPanel>
+          </Grid>
+          <Button x:Name="Seite" Style="{StaticResource Visitenkarte}" Margin="-22,259,-22,0" VerticalAlignment="Top"/>
           </Grid>
         </Grid>
 

@@ -342,10 +342,10 @@
       </Setter>
     </Style>
 
-    <!-- Wer das hier gebaut hat: Foto, Name und der Weg zur Internetseite, in einer ruhigen Zeile unter den Einstellungen. Die ganze Zeile ist ein Knopf. -->
+    <!-- Wer das hier gebaut hat: Foto, Name und der Knopf zum Anfragen, in einer ruhigen Zeile unter den Einstellungen. Die ganze Zeile ist ein Knopf.
+         Der kleine Knopf ist orange wie der letzte Knopf im Intro: neben dem violetten Knopf darunter die eine Stelle, die auffallen darf. -->
     <Style x:Key="Visitenkarte" TargetType="Button">
       <Setter Property="Height" Value="40"/>
-      <Setter Property="Foreground" Value="{DynamicResource fLink}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Fokus}"/>
       <Setter Property="ToolTip" Value="scalpello.de"/>
@@ -356,17 +356,22 @@
             <Border Background="Transparent" Padding="12,0">
               <DockPanel>
                 <Ellipse Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality"><Ellipse.Fill><ImageBrush ImageSource="{x:Static t:Foto.Bild}"/></Ellipse.Fill></Ellipse>
-                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Text="{Binding Path=(t:Texte.Besuchen)}" FontFamily="{StaticResource KleinFett}" FontSize="12"/>
+                <Border x:Name="Knopf" DockPanel.Dock="Right" Height="28" VerticalAlignment="Center" Background="#FAA630" CornerRadius="4" Padding="12,0">
+                  <TextBlock VerticalAlignment="Center" Text="{Binding Path=(t:Texte.Anfragen)}" FontFamily="{StaticResource KleinFett}" FontSize="12" Foreground="#171F24"/>
+                </Border>
                 <StackPanel Margin="12,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
                   <TextBlock Text="{Binding Path=(t:Texte.Entwickler)}" FontFamily="{StaticResource Klein}" FontSize="12" Foreground="{DynamicResource fLeise}"/>
                   <TextBlock Text="{Binding Path=(t:Texte.EntwicklerName)}" FontFamily="{StaticResource Klein}" FontSize="12" Foreground="{DynamicResource fText}"/>
                 </StackPanel>
               </DockPanel>
             </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Knopf" Property="Background" Value="#FFB850"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Knopf" Property="Background" Value="#E8931F"/></Trigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
-      <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource fStark}"/></Trigger></Style.Triggers>
     </Style>
 
     <!-- Einstellungen: jede Zeile hat links den Namen und rechts, was gerade eingestellt ist -->

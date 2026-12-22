@@ -41,7 +41,7 @@ Du musst dafür nichts installieren. Der nötige Compiler steckt schon in Window
 
 ## Gut zu wissen
 
-- Der Mixer spricht nur mit deinem eigenen PC, nie mit dem Internet. Er nimmt nichts auf. Nur der Knopf **Jetzt besuchen** öffnet scalpello.de im Browser.
+- Der Mixer spricht nur mit deinem eigenen PC, nie mit dem Internet. Er nimmt nichts auf. Nur der Knopf **Projekt anfragen** öffnet scalpello.de im Browser.
 - Ist er zu, braucht er praktisch keine Rechenzeit. Ist er offen, sind es etwa 2 % von einem einzigen Prozessor-Kern.
 - Das Logo von SteelSeries auf der ersten Seite vom Intro holt er sich aus dem SteelSeries GG auf deinem PC. Dem Projekt liegt keine Datei von SteelSeries bei.
 - Bis jetzt ist er nur auf einem PC getestet.

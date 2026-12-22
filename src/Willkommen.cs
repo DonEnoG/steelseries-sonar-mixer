@@ -21,7 +21,7 @@ namespace SonarMixer
     sealed class Willkommen
     {
         readonly Window w; readonly FrameworkElement wurzel, teile, innen, kasten, kastenGrund, erklaerung, titel; readonly Border karte, blitz, tafel, balken, flut; readonly ScaleTransform kastenMass; readonly TranslateTransform kastenWeg, blaettern; readonly EllipseGeometry flutKreis;
-        readonly UIElement[] seiten; readonly FrameworkElement[] dank; readonly Rectangle[] striche; readonly Button weiter, zurueck; readonly Image symbol; readonly Gesicht gesicht; readonly Konfetti papier;
+        readonly UIElement[] seiten; readonly FrameworkElement[] dank; readonly Rectangle[] striche; readonly Button weiter, zurueck; readonly FrameworkElement[] aufViolett; readonly Image symbol; readonly Gesicht gesicht; readonly Konfetti papier;
         int seite; bool schliesst;
         T F<T>(string name) where T : class { return (T)w.FindName(name); }
 
@@ -35,7 +35,8 @@ namespace SonarMixer
             wurzel = F<FrameworkElement>("Wurzel"); teile = F<FrameworkElement>("Teile"); innen = F<FrameworkElement>("Innen"); kasten = F<FrameworkElement>("Kasten"); kastenGrund = F<FrameworkElement>("KastenGrund"); erklaerung = F<FrameworkElement>("Erklaerung"); titel = F<FrameworkElement>("Titelzeile");
             karte = F<Border>("Karte"); blitz = F<Border>("Blitz"); tafel = F<Border>("Tafel"); balken = F<Border>("Balken"); flut = F<Border>("Flut"); kastenMass = F<ScaleTransform>("KastenMass"); kastenWeg = F<TranslateTransform>("KastenWeg"); blaettern = F<TranslateTransform>("Blaettern"); flutKreis = F<EllipseGeometry>("FlutKreis");
             seiten = F<Panel>("Seiten").Children.Cast<UIElement>().ToArray(); striche = F<Panel>("Striche").Children.Cast<Rectangle>().ToArray(); weiter = F<Button>("Weiter"); zurueck = F<Button>("Zurueck"); symbol = F<Image>("Symbol"); gesicht = F<Gesicht>("Gesicht"); papier = F<Konfetti>("Papier");
-            dank = F<Panel>("Dank").Children.Cast<FrameworkElement>().Where(x => x != gesicht).ToArray(); foreach (var x in dank) x.RenderTransform = new TranslateTransform();
+            dank = F<Panel>("Dank").Children.Cast<FrameworkElement>().Where(x => x != gesicht).Concat(new FrameworkElement[] { F<Button>("Seite") }).ToArray(); foreach (var x in dank) x.RenderTransform = new TranslateTransform();
+            aufViolett = new FrameworkElement[] { zurueck, F<Button>("Zu"), weiter };
 
             var logo = demo ? null : Logo();
             if (logo != null) F<Image>("Logo").Source = logo; else F<UIElement>("Eigenes").Visibility = Visibility.Visible;
@@ -84,7 +85,7 @@ namespace SonarMixer
             erklaerung.Opacity = teile.Opacity = rest; teile.IsHitTestVisible = rest == 1;
         }
 
-        // Die letzte Seite: Violett laeuft vom Knopf aus ueber die Tafel, das Gesicht findet sich, Konfetti.
+        // Die letzte Seite: Violett laeuft vom Knopf aus ueber den oberen Teil der Tafel, das Gesicht findet sich, Konfetti. Darunter kommt die Zeile mit dem Foto.
         internal const double DankeEnde = Gesicht.Knall + Konfetti.Dauer;
         internal void Danke(double t)
         {
@@ -104,9 +105,9 @@ namespace SonarMixer
             zurueck.Visibility = seite > 0 ? Visibility.Visible : Visibility.Hidden; flut.Visibility = seite == seiten.Length - 1 ? Visibility.Visible : Visibility.Hidden; Faerben(seite == seiten.Length - 1); weiter.Content = seite < seiten.Length - 1 ? Texte.Weiter : Texte.MixerOeffnen;
         }
 
-        // Auf Violett brauchen die Ecken, die Striche und der Knopf andere Farben.
+        // Auf Violett brauchen die beiden Ecken andere Farben, und der Knopf wird orange. Die Striche stehen auf der Tafel und behalten ihre Farben.
         static readonly string[] Bunt = { "fLeise", "#FFFFFF", "fText", "#FFFFFF", "fRad", "#6476E8", "fViolett", "#FFFFFF", "fAuswahl", "#7F8FF0", "fKnopf", "#FAA630", "fKnopfHell", "#FFB850", "fKnopfTief", "#E8931F", "fKnopfText", "#171F24", "fKnopfTextHell", "#171F24", "fKnopfTextTief", "#171F24" };
-        void Faerben(bool an) { for (int i = 0; i < Bunt.Length; i += 2) if (an) teile.Resources[Bunt[i]] = Farbe.Von(Bunt[i + 1]); else teile.Resources.Remove(Bunt[i]); }
+        void Faerben(bool an) { foreach (var x in aufViolett) for (int i = 0; i < Bunt.Length; i += 2) if (an) x.Resources[Bunt[i]] = Farbe.Von(Bunt[i + 1]); else x.Resources.Remove(Bunt[i]); }
 
         static void Bewegen(UIElement was, TranslateTransform wohin, DependencyProperty achse, double von, int ms)
         {

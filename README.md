@@ -43,7 +43,7 @@ To remove it, turn off **Start with Windows**, right-click the tray icon, choose
 
 <p align="center">
   <img src="docs/intro.png" width="300" alt="The first page of the intro">
-  <img src="docs/thanks.png" width="448" alt="The last page of the intro, with confetti and a card about the developer">
+  <img src="docs/thanks.png" width="448" alt="The last page of the intro, with confetti and a line about the developer">
 </p>
 
 ## Build
@@ -97,7 +97,7 @@ Every change applies at once. The settings are stored in `%LOCALAPPDATA%\SonarMi
 
 SteelSeries GG writes the address of its local service to `%ProgramData%\SteelSeries\GG\coreProps.json`. The mixer asks that service where Sonar is and then sends Sonar the same kind of commands its own mixer uses. Device names, device volume and the level meter come from the Windows audio interface (Core Audio).
 
-- Everything stays on your PC. The mixer only connects to the PC it runs on (`127.0.0.1`) and refuses any other address. The one exception is the **Visit website** button, which opens scalpello.de in your browser.
+- Everything stays on your PC. The mixer only connects to the PC it runs on (`127.0.0.1`) and refuses any other address. The one exception is the **Start a project** button, which opens scalpello.de in your browser.
 - The level meter reads the peak value Windows already calculates. Nothing is recorded.
 - When you switch a device, the mixer also checks that Sonar's virtual devices are still the default in Windows. Driver updates sometimes change that. If so, it sets them back.
 - An open SteelSeries window does not notice changes made by other programs. To keep its faders in sync, the mixer moves Sonar's virtual device by 0.2 % and back, which makes Sonar report the new state. After a preset change it asks the SteelSeries app to load Sonar's state again.

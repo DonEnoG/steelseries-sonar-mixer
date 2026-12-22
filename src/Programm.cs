@@ -646,7 +646,7 @@ namespace SonarMixer
             try { Programm.AllowSetForegroundWindow(-1); Process.Start(new ProcessStartInfo(File.Exists(l) ? l : SteelSeriesProgramm) { UseShellExecute = true }); Verstecken(); } catch (Exception f) { Melden(Texte.StartFehler, f); }
         }
 
-        internal static void ScalpelloOeffnen() { try { Process.Start(new ProcessStartInfo("https://scalpello.de/") { UseShellExecute = true }); } catch (Exception e) { Protokoll(e); } }
+        internal static void ScalpelloOeffnen() { try { Process.Start(new ProcessStartInfo("https://scalpello.de/#kontakt") { UseShellExecute = true }); } catch (Exception e) { Protokoll(e); } }
 
         public void Abmelden() { beendet = true; }
         void Beenden()
