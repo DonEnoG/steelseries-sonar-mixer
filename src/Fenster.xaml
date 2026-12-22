@@ -1,0 +1,392 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:t="clr-namespace:Tonpult;assembly=Tonpult"
+        Title="Tonpult" WindowStyle="None" AllowsTransparency="True" Background="{x:Null}" ResizeMode="NoResize"
+        ShowInTaskbar="False" Topmost="True" Width="406" Height="417" WindowStartupLocation="Manual"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" Foreground="#D0D9F6" FocusVisualStyle="{x:Null}"
+        TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="ClearType">
+
+  <!-- Aufbau, Farben und Masse lehnen sich an den Mixer von SteelSeries Sonar an, damit sich das Fenster daneben vertraut anfuehlt.
+       Die Symbole sind eigene Zeichnungen (Zeichen.cs), die Schrift ist Inter, die Texte stehen in Texte.cs. -->
+  <Window.Resources>
+    <FontFamily x:Key="Titel">pack://application:,,,/schrift/#TonTitel</FontFamily>
+    <FontFamily x:Key="Fett">pack://application:,,,/schrift/#TonFett</FontFamily>
+    <FontFamily x:Key="Leicht">pack://application:,,,/schrift/#TonLeicht</FontFamily>
+    <FontFamily x:Key="Text">pack://application:,,,/schrift/#TonText</FontFamily>
+    <FontFamily x:Key="Klein">pack://application:,,,/schrift/#TonKlein</FontFamily>
+    <FontFamily x:Key="KleinFett">pack://application:,,,/schrift/#TonKleinFett</FontFamily>
+
+    <!-- Symbole aus Linien: runde Enden, runde Ecken -->
+    <Style x:Key="Linie" TargetType="Path">
+      <Setter Property="StrokeStartLineCap" Value="Round"/><Setter Property="StrokeEndLineCap" Value="Round"/><Setter Property="StrokeLineJoin" Value="Round"/>
+    </Style>
+
+    <Style x:Key="Fokus">
+      <Setter Property="Control.Template">
+        <Setter.Value><ControlTemplate><Rectangle RadiusX="4" RadiusY="4" Fill="#26D0D9F6" IsHitTestVisible="False"/></ControlTemplate></Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="ToolTip">
+      <Setter Property="HasDropShadow" Value="False"/>
+      <Setter Property="TextOptions.TextRenderingMode" Value="ClearType"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToolTip">
+            <Border Background="#161A1F" CornerRadius="4" Padding="8,5" RenderOptions.ClearTypeHint="Enabled">
+              <ContentPresenter TextElement.Foreground="#D0D9F6" TextElement.FontFamily="{StaticResource Text}" TextElement.FontSize="12"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Zahnrad im Kopf -->
+    <Style x:Key="Zahnrad" TargetType="Button">
+      <Setter Property="Width" Value="24"/><Setter Property="Height" Value="24"/>
+      <Setter Property="Margin" Value="0,0,10,0"/>
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Tag" Value="SteelSeries"/>
+      <Setter Property="ToolTip" Value="{x:Static t:Texte.Oeffnen}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Fokus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid>
+              <Ellipse Fill="#293239"/>
+              <Canvas Width="12" Height="12"><Path Data="{x:Static t:Zeichen.Zahnrad}" Fill="#D0D9F6"/></Canvas>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Zeile mit der gewaehlten Voreinstellung -->
+    <Style x:Key="ProfilReihe" TargetType="t:Reihe">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="#D0D9F6"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Fokus}"/>
+      <Setter Property="KeyboardNavigation.AcceptsReturn" Value="True"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="t:Reihe">
+            <Border Background="#171F24" Padding="10,0">
+              <Grid MaxWidth="110" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Width="16" Height="16" CornerRadius="4" HorizontalAlignment="Left" Background="{TemplateBinding Farbe}">
+                  <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="{TemplateBinding Kurz}" FontFamily="{StaticResource KleinFett}" FontSize="10" Foreground="#F2F4F9"/>
+                </Border>
+                <TextBlock Grid.Column="1" Visibility="Hidden" Text="{TemplateBinding Titel}" FontFamily="{StaticResource Fett}" FontSize="12"/>
+                <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{TemplateBinding Titel}" TextTrimming="CharacterEllipsis" FontFamily="{StaticResource Fett}" FontSize="12"/>
+              </Grid>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Zeile mit dem gewaehlten Geraet -->
+    <Style x:Key="GeraeteReihe" TargetType="t:Reihe">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Fokus}"/>
+      <Setter Property="KeyboardNavigation.AcceptsReturn" Value="True"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="t:Reihe">
+            <Border x:Name="Grund" Background="#222931">
+              <DockPanel x:Name="Platz" Margin="0,0,39,0">
+                <Grid x:Name="Kette" DockPanel.Dock="Left" Width="16" Height="16" Margin="8,0,0,0">
+                  <Viewbox x:Name="Zu" Width="13" Height="8" HorizontalAlignment="Right"><Canvas Width="14" Height="8"><Path Data="{x:Static t:Zeichen.Kette}" Stroke="#04C9AC" StrokeThickness="1.3" Style="{StaticResource Linie}"/></Canvas></Viewbox>
+                  <Canvas x:Name="Offen" Width="14" Height="12" Visibility="Collapsed"><Path Data="{x:Static t:Zeichen.Getrennt}" Stroke="#98A1B7" StrokeThickness="1.3" Style="{StaticResource Linie}"/></Canvas>
+                </Grid>
+                <Viewbox x:Name="Warnung" DockPanel.Dock="Left" Width="16" Height="16" Margin="4,0,0,0" Visibility="Collapsed">
+                  <Canvas Width="20" Height="20"><Path Data="{x:Static t:Zeichen.Warnung}" Stroke="#D0D9F6" StrokeThickness="2" Style="{StaticResource Linie}"/></Canvas>
+                </Viewbox>
+                <TextBlock x:Name="Name" Margin="4,0,0,0" VerticalAlignment="Center" Text="{TemplateBinding Titel}" TextTrimming="CharacterEllipsis" FontFamily="{StaticResource KleinFett}" FontSize="10" Foreground="#98A1B7"/>
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="Kette" Value="0"><Setter TargetName="Kette" Property="Visibility" Value="Collapsed"/></Trigger>
+              <Trigger Property="Kette" Value="2">
+                <Setter TargetName="Zu" Property="Visibility" Value="Collapsed"/>
+                <Setter TargetName="Offen" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="Fehlt" Value="True">
+                <Setter TargetName="Grund" Property="Background" Value="#E84D53"/>
+                <Setter TargetName="Kette" Property="Visibility" Value="Collapsed"/>
+                <Setter TargetName="Warnung" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="Name" Property="Foreground" Value="#D0D9F6"/>
+                <Setter TargetName="Platz" Property="Margin" Value="0"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Prozentzahl am Geraet: anklicken und Zahl eintippen -->
+    <Style x:Key="Prozent" TargetType="TextBox">
+      <Setter Property="Width" Value="39"/>
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+      <Setter Property="TextAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="MaxLength" Value="4"/>
+      <Setter Property="FontFamily" Value="{StaticResource KleinFett}"/>
+      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="Foreground" Value="#616978"/>
+      <Setter Property="CaretBrush" Value="#D0D9F6"/>
+      <Setter Property="SelectionBrush" Value="#5168F4"/>
+      <Setter Property="ContextMenu" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value><ControlTemplate TargetType="TextBox"><Border Background="Transparent"><ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#D0D9F6"/></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Foreground" Value="#D0D9F6"/></Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- Eintrag in der Geraeteliste -->
+    <Style x:Key="GeraeteEintrag" TargetType="t:Eintrag">
+      <Setter Property="Height" Value="34"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="#D0D9F6"/>
+      <Setter Property="FontFamily" Value="{StaticResource Klein}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Fokus}"/>
+      <Setter Property="KeyboardNavigation.AcceptsReturn" Value="True"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="t:Eintrag">
+            <Border x:Name="G" Background="#222931" CornerRadius="4" Padding="5,0">
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Canvas Width="8" Height="12" Margin="5,0,9,0"><Path Data="{x:Static t:Zeichen.Griff}" Fill="#98A1B7"/></Canvas>
+                <TextBlock VerticalAlignment="Center" Text="{TemplateBinding Titel}" FontSize="10"/>
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="G" Property="Background" Value="#383E4A"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="G" Property="Background" Value="#383E4A"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers><Trigger Property="IsChecked" Value="True"><Setter Property="FontFamily" Value="{StaticResource KleinFett}"/></Trigger></Style.Triggers>
+    </Style>
+
+    <!-- Eintrag in der Favoritenliste -->
+    <Style x:Key="ProfilEintrag" TargetType="t:Eintrag">
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="#98A1B7"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Fokus}"/>
+      <Setter Property="KeyboardNavigation.AcceptsReturn" Value="True"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="t:Eintrag">
+            <Border x:Name="G" Background="#222931" CornerRadius="4" Padding="5,0,0,0">
+              <DockPanel>
+                <Border Width="18" Height="18" CornerRadius="4" Background="{TemplateBinding Farbe}">
+                  <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="{TemplateBinding Kurz}" FontFamily="{StaticResource KleinFett}" FontSize="11" Foreground="#F2F4F9"/>
+                </Border>
+                <TextBlock Margin="4,0,0,0" VerticalAlignment="Center" Text="{TemplateBinding Titel}" TextTrimming="CharacterEllipsis" FontFamily="{StaticResource Leicht}" FontSize="12"><TextBlock.RenderTransform><TranslateTransform Y="-1"/></TextBlock.RenderTransform></TextBlock>
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="G" Property="Background" Value="#383E4A"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="G" Property="Background" Value="#383E4A"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#D0D9F6"/></Trigger>
+        <Trigger Property="IsChecked" Value="True"><Setter Property="Foreground" Value="#D0D9F6"/></Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- Der violette Knopf -->
+    <Style x:Key="Violett" TargetType="Button">
+      <Setter Property="Foreground" Value="#DCDEE3"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Fokus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="G" Background="#4B60DF" CornerRadius="4" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="G" Property="Background" Value="#5168F4"/><Setter Property="Foreground" Value="#F2F4F9"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="G" Property="Background" Value="#4558C9"/><Setter Property="Foreground" Value="#C6C8CD"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Stumm-Knopf -->
+    <Style TargetType="t:Stummknopf">
+      <Setter Property="Width" Value="26"/><Setter Property="Height" Value="26"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Fokus}"/>
+      <Setter Property="KeyboardNavigation.AcceptsReturn" Value="True"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="t:Stummknopf">
+            <Border x:Name="G" Background="Transparent" BorderBrush="#484E5D" BorderThickness="1" CornerRadius="4">
+              <Canvas Width="24" Height="12">
+                <!-- Beide Bilder sind verschieden breit (9,5 und 12,4). Jedes sitzt fuer sich genau in der Mitte. -->
+                <Path x:Name="An" SnapsToDevicePixels="False" Data="{x:Static t:Zeichen.Laut}" Fill="#D0D9F6" Stroke="#D0D9F6" StrokeThickness="1.2" Style="{StaticResource Linie}"><Path.RenderTransform><TranslateTransform X="6.85"/></Path.RenderTransform></Path>
+                <Path x:Name="Aus" SnapsToDevicePixels="False" Data="{x:Static t:Zeichen.Stumm}" Fill="#FF5359" Stroke="#FF5359" StrokeThickness="1.2" Style="{StaticResource Linie}" Visibility="Hidden"><Path.RenderTransform><TranslateTransform X="5.4"/></Path.RenderTransform></Path>
+              </Canvas>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="G" Property="BorderBrush" Value="#FF5359"/>
+                <Setter TargetName="An" Property="Visibility" Value="Hidden"/>
+                <Setter TargetName="Aus" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="G" Property="BorderBrush" Value="#D0D9F6"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Schmale Bildlaufleiste, nur falls einmal sehr viele Geraete da sind -->
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="5"/><Setter Property="MinWidth" Value="5"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Track x:Name="PART_Track" IsDirectionReversed="True">
+              <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#4E5763" CornerRadius="2.5"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+            </Track>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Rechtsklick-Menue am Symbol unten rechts -->
+    <Style x:Key="Menue" TargetType="ContextMenu">
+      <Setter Property="HasDropShadow" Value="False"/>
+      <Setter Property="Foreground" Value="#D0D9F6"/>
+      <Setter Property="FontFamily" Value="{StaticResource Text}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="TextOptions.TextRenderingMode" Value="ClearType"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ContextMenu"><Border Background="#222931" CornerRadius="4" Padding="5" RenderOptions.ClearTypeHint="Enabled"><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/></Border></ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Punkt" TargetType="MenuItem">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="MenuItem">
+            <Border x:Name="G" Background="Transparent" CornerRadius="4" Height="30" Padding="10,0,8,0">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="32"/></Grid.ColumnDefinitions>
+                <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
+                <Viewbox x:Name="H" Grid.Column="1" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Hidden"><Canvas Width="24" Height="24"><Path Data="{x:Static t:Zeichen.Haken}" Stroke="#5168F4" StrokeThickness="2.4" Style="{StaticResource Linie}"/></Canvas></Viewbox>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="G" Property="Background" Value="#383E4A"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="H" Property="Visibility" Value="Visible"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid x:Name="Wurzel" Focusable="True" FocusVisualStyle="{x:Null}">
+    <Grid.RenderTransform><TranslateTransform x:Name="Schub"/></Grid.RenderTransform>
+    <Border x:Name="Rahmen" Background="#232B32" CornerRadius="8" Padding="8" RenderOptions.ClearTypeHint="Enabled">
+      <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="349"/><RowDefinition Height="52"/></Grid.RowDefinitions>
+
+        <!-- Ganz unten: SteelSeries selbst oeffnen. Schrift wie auf "Durchsuchen", nur der Knopf ist groesser. -->
+        <Button Grid.Row="1" Margin="0,8,0,0" Content="{x:Static t:Texte.Oeffnen}" Tag="SteelSeries" Style="{StaticResource Violett}" FontFamily="{StaticResource KleinFett}" FontSize="16"/>
+
+        <!-- Hinweis, wenn SteelSeries nicht laeuft -->
+        <StackPanel x:Name="Hinweis" Visibility="Collapsed" VerticalAlignment="Center" Width="290">
+          <TextBlock x:Name="HinweisTitel" FontFamily="{StaticResource Titel}" FontSize="16" TextWrapping="Wrap" TextAlignment="Center"/>
+          <TextBlock x:Name="HinweisText" Margin="0,8,0,0" FontFamily="{StaticResource Text}" FontSize="12" LineHeight="18" Foreground="#98A1B7" TextWrapping="Wrap" TextAlignment="Center"/>
+        </StackPanel>
+
+        <Grid x:Name="Inhalt">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="210"/><ColumnDefinition Width="3"/><ColumnDefinition Width="177"/></Grid.ColumnDefinitions>
+          <Grid.RowDefinitions><RowDefinition Height="39"/><RowDefinition Height="1"/><RowDefinition Height="32"/><RowDefinition Height="32"/><RowDefinition Height="245"/></Grid.RowDefinitions>
+
+          <!-- MASTER -->
+          <Grid Background="#171F24">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Viewbox Width="18" Height="18" Margin="0,2,0,0"><Viewbox.RenderTransform><TranslateTransform Y="-1"/></Viewbox.RenderTransform><Canvas Width="24" Height="24"><Path Data="{x:Static t:Zeichen.Regler}" Fill="#5168F4" Stroke="#5168F4" StrokeThickness="2" Style="{StaticResource Linie}"/></Canvas></Viewbox>
+              <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Text="{x:Static t:Texte.Master}" FontFamily="{StaticResource Titel}" FontSize="16" Foreground="#5168F4"/>
+            </StackPanel>
+            <Button Style="{StaticResource Zahnrad}"/>
+          </Grid>
+          <Border Grid.Row="2" Background="#171F24">
+            <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="{x:Static t:Texte.Voreinstellungen}" FontFamily="{StaticResource Leicht}" FontSize="12" Foreground="#616978"/>
+          </Border>
+          <t:Reihe x:Name="AusWahl" Grid.Row="3" Kette="1" Style="{StaticResource GeraeteReihe}"/>
+          <TextBox x:Name="AusZahl" Grid.Row="3" Style="{StaticResource Prozent}"/>
+          <Border x:Name="AusFlaeche" Grid.Row="4" Background="#2D343D" CornerRadius="0,0,4,4">
+            <StackPanel Margin="0,24,0,0">
+              <t:Regler x:Name="AusLaut" Width="44" Height="170" FocusVisualStyle="{StaticResource Fokus}"/>
+              <t:Stummknopf x:Name="AusStumm" Margin="0,15,0,0"/>
+            </StackPanel>
+          </Border>
+
+          <!-- MIKRO -->
+          <Grid Grid.Column="2" Background="#171F24">
+            <StackPanel Margin="10,0,44,0" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Canvas Width="24" Height="24"><Path Data="{x:Static t:Zeichen.Mikro}" Stroke="#FAA630" StrokeThickness="2" Style="{StaticResource Linie}"/></Canvas>
+              <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Text="{x:Static t:Texte.Mikro}" FontFamily="{StaticResource Titel}" FontSize="16" Foreground="#FAA630"/>
+            </StackPanel>
+            <Button Style="{StaticResource Zahnrad}"/>
+          </Grid>
+          <t:Reihe x:Name="KlangWahl" Grid.Row="2" Grid.Column="2" Style="{StaticResource ProfilReihe}"/>
+          <t:Reihe x:Name="EinWahl" Grid.Row="3" Grid.Column="2" Style="{StaticResource GeraeteReihe}"/>
+          <TextBox x:Name="EinZahl" Grid.Row="3" Grid.Column="2" Style="{StaticResource Prozent}"/>
+          <Border x:Name="EinFlaeche" Grid.Row="4" Grid.Column="2" Background="#2D343D" CornerRadius="0,0,4,4">
+            <StackPanel Margin="0,24,0,0">
+              <t:Regler x:Name="EinLaut" Width="45" Height="170" FocusVisualStyle="{StaticResource Fokus}"/>
+              <t:Stummknopf x:Name="EinStumm" Margin="0,15,0,0"/>
+            </StackPanel>
+          </Border>
+
+          <!-- Fehlermeldung, nur wenn wirklich etwas nicht geklappt hat -->
+          <Border x:Name="MeldungRahmen" Grid.Row="4" Grid.ColumnSpan="3" Height="32" VerticalAlignment="Bottom" Background="#E84D53" CornerRadius="4" Padding="10,0" Visibility="Collapsed">
+            <TextBlock x:Name="Meldung" VerticalAlignment="Center" FontFamily="{StaticResource Text}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+          </Border>
+
+          <!-- Listen zum Aufklappen, liegen ueber dem Regler -->
+          <Border x:Name="AusKlappe" Grid.Row="4" Grid.ColumnSpan="3" MinWidth="210" Margin="0,0,0,-60" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#222931" CornerRadius="4" Padding="5,0,7,5" Visibility="Collapsed">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" Height="12" Margin="0,15,0,6" Text="{x:Static t:Texte.AlleAusgaenge}" FontFamily="{StaticResource KleinFett}" FontSize="10"/>
+              <Button DockPanel.Dock="Bottom" Height="41" Margin="0,12,0,0" Content="{x:Static t:Texte.Geraetemanager}" Tag="SteelSeries" Style="{StaticResource Violett}" FontFamily="{StaticResource Text}" FontSize="12"/>
+              <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="AusListe" Background="Transparent" KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
+            </DockPanel>
+          </Border>
+          <Border x:Name="EinKlappe" Grid.Row="4" Grid.ColumnSpan="3" MinWidth="177" Margin="0,0,0,-60" HorizontalAlignment="Right" VerticalAlignment="Top" Background="#222931" CornerRadius="4" Padding="5,0,7,5" Visibility="Collapsed">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" Height="12" Margin="0,15,0,6" Text="{x:Static t:Texte.MikroEingabe}" FontFamily="{StaticResource KleinFett}" FontSize="10"/>
+              <Button DockPanel.Dock="Bottom" Height="41" Margin="0,12,0,0" Content="{x:Static t:Texte.Geraetemanager}" Tag="SteelSeries" Style="{StaticResource Violett}" FontFamily="{StaticResource Text}" FontSize="12"/>
+              <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="EinListe" Background="Transparent" KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
+            </DockPanel>
+          </Border>
+          <Border x:Name="KlangKlappe" Grid.Row="3" Grid.RowSpan="2" Grid.Column="2" Margin="0,0,0,-60" VerticalAlignment="Top" Background="#222931" CornerRadius="4" Padding="5,0,5,5" Visibility="Collapsed">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Top" Height="12" Margin="0,15,0,6" Text="{x:Static t:Texte.Favoriten}" FontFamily="{StaticResource Klein}" FontSize="10"/>
+              <Button DockPanel.Dock="Bottom" Height="32" Margin="0,12,0,0" Content="{x:Static t:Texte.Durchsuchen}" Tag="SteelSeries" Style="{StaticResource Violett}" FontFamily="{StaticResource KleinFett}" FontSize="16"/>
+              <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="KlangListe" KeyboardNavigation.DirectionalNavigation="Contained"/></ScrollViewer>
+            </DockPanel>
+          </Border>
+        </Grid>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>
