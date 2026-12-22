@@ -1,4 +1,4 @@
-// Mixer for SteelSeries Sonar: das Gesicht und das Konfetti auf der letzten Seite vom Startbildschirm.
+// Mixer for SteelSeries Sonar: das Gesicht und das Konfetti auf der letzten Seite vom Startbildschirm, und der Papierflieger, wenn eine Nachricht angekommen ist.
 // Beide haengen nur an der Zeit. Laeuft nichts mehr, wird auch nichts mehr gezeichnet.
 using System;
 using System.Windows;
@@ -47,12 +47,14 @@ namespace SonarMixer
         static readonly Brush[] Bunt = { Farbe.Von("#FAA630"), Farbe.Von("#F2F4F9"), Farbe.Von("#A7B2FF"), Farbe.Von("#02DDBC"), Farbe.Von("#FF5359") };
         const double Luft = 2.4, Schwer = 820; public const double Dauer = 2600;
         readonly Blatt[] alle = new Blatt[120]; double zeit = -1;
+        public int Menge { get; set; }                            // so viele Blaetter, hoechstens 120
+        public double Wucht { get; set; }                         // so kraeftig fliegen sie, 1: wie auf dem Startbildschirm
         public double Hoch { get; set; }                          // so weit ueber der Mitte geht es los
         public double Zeit { set { if (zeit < 0 && value < 0) return; zeit = value; InvalidateVisual(); } }      // in Millisekunden seit dem Knall, unter 0: nichts da
 
         public Konfetti()
         {
-            var z = new Random(11); IsHitTestVisible = false;
+            var z = new Random(11); IsHitTestVisible = false; Menge = alle.Length; Wucht = 1;
             for (int i = 0; i < alle.Length; i++)
             {
                 double w = (-90 + (z.NextDouble() + z.NextDouble() - 1) * 105) * Math.PI / 180, v = 330 + 850 * Math.Sqrt(z.NextDouble()); bool lang = z.Next(3) > 0;
@@ -64,13 +66,51 @@ namespace SonarMixer
         {
             if (zeit < 0) return;
             double t = zeit / 1000, a = (1 - Math.Exp(-Luft * t)) / Luft, x = ActualWidth / 2, y = ActualHeight / 2 - Hoch;
-            foreach (var b in alle)
+            for (int i = 0; i < Math.Min(Menge, alle.Length); i++)
             {
-                double mass = Math.Min(1, (b.Dauer - zeit) / 380) * Math.Min(1, zeit / 60); if (mass <= 0) continue;
+                var b = alle[i]; double mass = Math.Min(1, (b.Dauer - zeit) / 380) * Math.Min(1, zeit / 60); if (mass <= 0) continue;
                 var m = Matrix.Identity; m.Scale(mass, mass * Math.Cos(b.Kipp + b.Kippen * t)); m.Rotate(b.Winkel + b.Dreh * t);
-                m.Translate(x + b.Vx * a, y + (b.Vy - Schwer / Luft) * a + Schwer / Luft * t);
+                m.Translate(x + b.Vx * Wucht * a, y + (b.Vy * Wucht - Schwer * Wucht / Luft) * a + Schwer * Wucht / Luft * t);
                 d.PushTransform(new MatrixTransform(m)); d.DrawRectangle(b.Farbe, null, new Rect(-b.B / 2, -b.H / 2, b.B, b.H)); d.Pop();
             }
+        }
+    }
+
+    // Eine Nachricht ist angekommen: vom Knopf fliegt ein Papierflieger im Bogen davon, dann springt in der Mitte ein Kreis auf und der Haken zeichnet sich hinein.
+    public sealed class Flieger : FrameworkElement
+    {
+        public const double Weg = 640, Knall = 560, Fertig = 960, Mitte = 44;       // Mitte: so weit sitzt der Kreis ueber der Mitte
+        double zeit; public double Zeit { set { zeit = value; InvalidateVisual(); } }      // in Millisekunden
+        static readonly Geometry Oben = Zeichen.G("M18 0L-13 -12L-7 0Z"), Unten = Zeichen.G("M18 0L-7 0L-13 12Z");
+        Brush B(string name) { return (Brush)FindResource(name); }
+
+        Point Ort(double u)
+        {
+            double w = ActualWidth, h = ActualHeight, v = 1 - u, a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u * u * u;
+            return new Point(a * w * .5 + b * w * .12 + c * w * .34 + d * (w + 40), a * (h - 20) + b * h * .66 + c * h * .16 + d * h * .04);
+        }
+
+        protected override void OnRender(DrawingContext d)
+        {
+            double u = Verlauf.Teil(zeit, 0, Weg); u = u * u * (1.6 - .6 * u);       // zieht an und fliegt schnell hinaus
+            if (u < 1)
+            {
+                double da = Verlauf.Raus(zeit, 0, 120); const int n = 14;
+                for (int i = 0; i < n; i++)
+                {
+                    double x = u - .26 * (n - i) / n, y = u - .26 * (n - i - 1) / n; if (y <= 0) continue;
+                    d.PushOpacity(.5 * (i + 1) / n); d.DrawLine(new Pen(B("fLink"), 2) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Ort(Math.Max(0, x)), Ort(y)); d.Pop();
+                }
+                var p = Ort(u); var r = Ort(u + .01) - p; var m = Matrix.Identity; m.Scale(da, da); m.Rotate(Math.Atan2(r.Y, r.X) * 180 / Math.PI); m.Translate(p.X, p.Y);
+                d.PushTransform(new MatrixTransform(m)); d.DrawGeometry(B("fStark"), null, Oben); d.DrawGeometry(B("fLeise"), null, Unten); d.Pop();
+            }
+            double k = Verlauf.Teil(zeit, Knall - 60, Knall + 260); if (k <= 0) return;
+            var o = new Point(ActualWidth / 2, ActualHeight / 2 - Mitte); double q = 1 - k, g = 30 * (1 - q * q * q * Math.Cos(k * 5));       // etwas zu gross, dann genau richtig
+            d.DrawEllipse(B("fKnopf"), null, o, g, g);
+            double s = Verlauf.Beides(zeit, Knall + 60, Fertig - 60); if (s <= 0) return;
+            Point e1 = o + new Vector(-12, .5), e2 = o + new Vector(-4, 8.5), e3 = o + new Vector(12, -8.5); const double teil = .32; var haken = new StreamGeometry();
+            using (var c = haken.Open()) { c.BeginFigure(e1, false, false); c.LineTo(e1 + (e2 - e1) * Math.Min(1, s / teil), true, true); if (s > teil) c.LineTo(e2 + (e3 - e2) * ((s - teil) / (1 - teil)), true, true); }
+            d.DrawGeometry(null, new Pen(Brushes.White, 4) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, haken);
         }
     }
 

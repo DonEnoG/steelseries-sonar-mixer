@@ -782,7 +782,7 @@ namespace SonarMixer
             f = new Steuerung(); f.HinweisZeigen(Grund.Aus); f.Bild(n("7-not-running"), "", -1, mal); f = new Steuerung(); f.HinweisZeigen(Grund.Startet); f.Bild(n("8-starting"), "", -1, mal);
             for (int i = 0; i < 5; i++) f.WillkommenBild(n(i < 4 ? "9-welcome-" + (i + 1) : "9-welcome-confetti"), Math.Min(i, 3), mal, demo, i == 4);
             f = new Steuerung(); f.Anwenden(lies()); f.EinstellungenBild(n("10-settings"), "", mal); f.EinstellungenBild(n("11-language"), "sprache", mal); f.MenueBild(n("12-menu"), mal);
-            f = new Steuerung(); f.Anwenden(lies()); f.RueckmeldungBild(n("13-feedback"), mal, demo ? Texte.RueckBeispiel : ""); f = new Steuerung(); f.Anwenden(lies()); f.RueckmeldungBild(n("14-feedback-empty"), mal, "");
+            f = new Steuerung(); f.Anwenden(lies()); f.RueckmeldungBild(n("13-feedback"), mal, demo ? Texte.RueckBeispiel : ""); f = new Steuerung(); f.Anwenden(lies()); f.RueckmeldungBild(n("14-feedback-empty"), mal, ""); f.FlugBild(n("15-feedback-sent"), mal, Flieger.Fertig);
             return 0;
         }
 

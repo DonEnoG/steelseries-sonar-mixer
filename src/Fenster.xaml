@@ -655,6 +655,15 @@
               <TextBlock x:Name="RueckStatus" Grid.Row="3" Margin="4,8,4,8" Height="28" FontFamily="{StaticResource Klein}" FontSize="11" LineHeight="14" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
               <Button x:Name="RueckSenden" Grid.Row="4" Height="40" TabIndex="3" Content="{Binding Path=(t:Texte.Senden)}" Style="{StaticResource Violett}" FontFamily="{StaticResource KleinFett}" FontSize="16"/>
             </Grid>
+            <!-- Angekommen: der Flieger, der Haken und ein wenig Konfetti (siehe Feier.cs). Geht von selbst wieder weg, ein Klick beendet es sofort. -->
+            <Grid x:Name="Angekommen" Margin="0,39,0,0" Background="{DynamicResource fRahmen}" ClipToBounds="True" Visibility="Collapsed">
+              <t:Flieger x:Name="Flieger"/>
+              <StackPanel x:Name="AngekommenText" Margin="0,64,0,0" VerticalAlignment="Center" Opacity="0">
+                <TextBlock HorizontalAlignment="Center" Text="{Binding Path=(t:Texte.RueckDankeTitel)}" FontFamily="{StaticResource Titel}" FontSize="20" Foreground="{DynamicResource fStark}"/>
+                <TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="{Binding Path=(t:Texte.RueckDankeText)}" FontFamily="{StaticResource Klein}" FontSize="13" Foreground="{DynamicResource fLeise}"/>
+              </StackPanel>
+              <t:Konfetti x:Name="AngekommenPapier" Hoch="44" Menge="32" Wucht=".6"/>
+            </Grid>
           </Grid>
         </Border>
       </Grid>

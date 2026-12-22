@@ -6,6 +6,7 @@
 // zum Projekt, siehe .gitignore). Ohne diese Datei zeigt die Seite, dass das Senden in dieser Fassung nicht eingerichtet ist.
 // Die Nachricht hat die Form, die ein Discord-Webhook erwartet.
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Reflection;
@@ -15,6 +16,7 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace SonarMixer
 {
@@ -82,10 +84,13 @@ namespace SonarMixer
     sealed partial class Steuerung
     {
         FrameworkElement rueckmeldung; TextBox rueckText, rueckKontakt; TextBlock rueckStatus; Button rueckSenden; bool postLaeuft; string postStand = ""; DateTime postWieder = DateTime.MinValue;
+        Grid angekommen; FrameworkElement angekommenText; Flieger flieger; Konfetti angekommenPapier; readonly Stopwatch flugUhr = new Stopwatch(); bool postGesehen; const double FlugEnde = 2900;
 
         void RueckmeldungBauen()
         {
             rueckmeldung = F<FrameworkElement>("Rueckmeldung"); rueckText = F<TextBox>("RueckText"); rueckKontakt = F<TextBox>("RueckKontakt"); rueckStatus = F<TextBlock>("RueckStatus"); rueckSenden = F<Button>("RueckSenden");
+            angekommen = F<Grid>("Angekommen"); angekommenText = F<FrameworkElement>("AngekommenText"); flieger = F<Flieger>("Flieger"); angekommenPapier = F<Konfetti>("AngekommenPapier");
+            angekommen.MouseLeftButtonDown += (o, e) => { FlugEnden(); rueckText.Focus(); };
             rueckText.MaxLength = Post.Laenge; rueckKontakt.MaxLength = Post.KontaktLaenge;
             F<Button>("RueckKnopf").Click += (o, e) => Rueckmeldung(true); F<Button>("RueckmeldungZu").Click += (o, e) => Rueckmeldung(false);
             rueckText.TextChanged += (o, e) => PostStand(postLaeuft ? postStand : "");
@@ -103,8 +108,8 @@ namespace SonarMixer
         {
             if (auf == (rueckmeldung.Visibility == Visibility.Visible)) return;
             TastenWarten(false); Aufklappen(null); rueckmeldung.Visibility = auf ? Visibility.Visible : Visibility.Collapsed;
-            if (!auf) { wurzel.Focus(); return; }
-            if (postStand == "ok") PostStand(""); rueckText.Focus();
+            if (!auf) { FlugEnden(); wurzel.Focus(); return; }
+            if (postStand == "ok" && postGesehen) PostStand(""); postGesehen = true; rueckText.Focus();
         }
 
         // Was unter den Feldern steht und ob der Knopf zu druecken ist. "": der Hinweis, was gesendet wird.
@@ -128,9 +133,29 @@ namespace SonarMixer
             catch (Exception e) { ergebnis = "fehler"; Protokoll(e); }
             postLaeuft = false;
             if (ergebnis == "ok") { postWieder = DateTime.UtcNow.AddSeconds(30); rueckText.Clear(); }       // was im Feld fuer die Antwort steht, bleibt: vielleicht kommt noch etwas nach
-            PostStand(ergebnis);
+            PostStand(ergebnis); postGesehen = offen && rueckmeldung.IsVisible;       // war die Seite schon zu, steht das Danke beim naechsten Oeffnen da
+            if (ergebnis == "ok" && postGesehen) FlugStarten();
         }
 
+        // ---- Der Papierflieger. Er fliegt erst, wenn die Nachricht wirklich angekommen ist.
+        void FlugStarten()
+        {
+            FlugEnden(); wurzel.Focus(); FlugZeigen(Bewegt ? 0 : Flieger.Fertig); if (!Bewegt) angekommenPapier.Zeit = -1;
+            angekommen.Visibility = Visibility.Visible; flugUhr.Restart(); CompositionTarget.Rendering += FlugTakt;
+        }
+        void FlugTakt(object o, EventArgs e)
+        {
+            double t = flugUhr.Elapsed.TotalMilliseconds; if (t >= FlugEnde) { FlugEnden(); if (rueckmeldung.IsVisible) rueckText.Focus(); return; }
+            if (Bewegt) FlugZeigen(t);
+        }
+        void FlugZeigen(double t)
+        {
+            flieger.Zeit = t; angekommenPapier.Zeit = t - Flieger.Knall; angekommenText.Opacity = Verlauf.Raus(t, Flieger.Knall + 120, Flieger.Knall + 420);
+            angekommen.Opacity = Verlauf.Raus(t, 0, 140) * (1 - Verlauf.Teil(t, FlugEnde - 200, FlugEnde));
+        }
+        void FlugEnden() { CompositionTarget.Rendering -= FlugTakt; flugUhr.Stop(); angekommen.Visibility = Visibility.Collapsed; }
+
+        public void FlugBild(string datei, double mal, double t) { Einstellungen(true); Rueckmeldung(true); angekommen.Visibility = Visibility.Visible; FlugZeigen(t); Bild(datei, "", -1, mal); }
         public void RueckmeldungBild(string datei, double mal, string text) { Einstellungen(true); Rueckmeldung(true); rueckText.Text = text; Bild(datei, "", -1, mal); }
     }
 }
