@@ -59,8 +59,13 @@ namespace SonarMixer
         public static string Aussehen { get { return T("Theme", "Design", "Tema", "Thème", "Tema"); } }
         public static string Dunkel { get { return T("Dark", "Dunkel", "Oscuro", "Sombre", "Escuro"); } }
         public static string Hell { get { return T("Light", "Hell", "Claro", "Clair", "Claro"); } }
-        public static string Tastenkuerzel { get { return T("Keyboard shortcut", "Tastenkürzel", "Atajo de teclado", "Raccourci clavier", "Atalho de teclado"); } }
-        public static string KuerzelHilfe { get { return T("Opens and closes the mixer from anywhere", "Öffnet und schließt den Mixer von überall", "Abre y cierra el mezclador desde cualquier lugar", "Ouvre et ferme le mixeur depuis n'importe où", "Abre e fecha o mixer de qualquer lugar"); } }
+        public static string Tastenkuerzel { get { return T("Keyboard shortcuts", "Tastenkürzel", "Atajos de teclado", "Raccourcis clavier", "Atalhos de teclado"); } }
+        public static string KuerzelKopf { get { return Tastenkuerzel.ToUpper(CultureInfo.InvariantCulture); } }
+        public static string KuerzelOeffnen { get { return T("Open and close", "Öffnen und schließen", "Abrir y cerrar", "Ouvrir et fermer", "Abrir e fechar"); } }
+        public static string KuerzelHilfe { get { return T("Opens and closes the mixer from anywhere, even in a game.", "Öffnet und schließt den Mixer von überall, auch im Spiel.", "Abre y cierra el mezclador desde cualquier lugar, también en un juego.", "Ouvre et ferme le mixeur depuis n'importe où, même en jeu.", "Abre e fecha o mixer de qualquer lugar, até durante um jogo."); } }
+        public static string KuerzelWechseln { get { return T("Switch output", "Ausgang wechseln", "Cambiar salida", "Changer de sortie", "Trocar saída"); } }
+        public static string WechselHilfe { get { return T("Jumps back and forth between the last two devices you used, for example headphones and speakers.", "Springt zwischen den letzten zwei Geräten hin und her, die du benutzt hast, zum Beispiel Kopfhörer und Boxen.", "Alterna entre los dos últimos dispositivos que usaste, por ejemplo auriculares y altavoces.", "Alterne entre les deux derniers appareils utilisés, par exemple le casque et les enceintes.", "Alterna entre os dois últimos dispositivos que você usou, por exemplo fone e caixas de som."); } }
+        public static string KeinZweites { get { return T("No second device connected", "Kein zweites Gerät verbunden", "No hay un segundo dispositivo", "Aucun deuxième appareil connecté", "Nenhum segundo dispositivo"); } }
         public static string Keins { get { return T("None", "Keins", "Ninguno", "Aucun", "Nenhum"); } }
         public static string TastenDruecken { get { return T("Press keys …", "Tasten drücken …", "Pulsa las teclas…", "Appuyez sur les touches…", "Pressione as teclas…"); } }
         public static string SchonBelegt { get { return T("Already in use", "Schon belegt", "Ya está en uso", "Déjà utilisé", "Já está em uso"); } }

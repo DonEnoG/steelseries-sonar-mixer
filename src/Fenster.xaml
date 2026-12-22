@@ -622,13 +622,7 @@
                   </Border>
                 </Grid>
               </Border>
-              <Grid>
-                <Button x:Name="KuerzelKnopf" Style="{StaticResource Pfeilzeile}" Tag="ohne Pfeil" Content="{Binding Path=(t:Texte.Tastenkuerzel)}" ToolTip="{Binding Path=(t:Texte.KuerzelHilfe)}"/>
-                <StackPanel Height="37" Margin="0,0,0,4" Orientation="Horizontal" HorizontalAlignment="Right">
-                  <TextBlock x:Name="KuerzelText" Margin="0,0,12,0" VerticalAlignment="Center" IsHitTestVisible="False" FontFamily="{StaticResource Klein}" FontSize="13"/>
-                  <Button x:Name="KuerzelWeg" Style="{StaticResource Ecke}" Margin="-6,0,5,0" VerticalAlignment="Center" Tag="{x:Static t:Zeichen.Kreuz}" ToolTip="{Binding Path=(t:Texte.Entfernen)}" AutomationProperties.Name="{Binding Path=(t:Texte.Entfernen)}"/>
-                </StackPanel>
-              </Grid>
+              <Button x:Name="KuerzelSeiteKnopf" Style="{StaticResource Pfeilzeile}" Content="{Binding Path=(t:Texte.Tastenkuerzel)}"/>
               <t:Schaltknopf x:Name="AutostartKnopf" Style="{StaticResource Schalter}" Content="{Binding Path=(t:Texte.Autostart)}"/>
               <Button x:Name="IntroKnopf" Style="{StaticResource Pfeilzeile}" Content="{Binding Path=(t:Texte.IntroZeigen)}"/>
               <Button x:Name="RueckKnopf" Style="{StaticResource Pfeilzeile}" Content="{Binding Path=(t:Texte.RueckZeile)}"/>
@@ -638,6 +632,34 @@
             <Border x:Name="SprachKlappe" Width="212" Margin="0,86,0,0" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource fKopf}" CornerRadius="4" Padding="5" Visibility="Collapsed">
               <StackPanel x:Name="Sprachen" KeyboardNavigation.DirectionalNavigation="Contained"/>
             </Border>
+          </Grid>
+        </Border>
+
+        <!-- Tastenkuerzel: liegt ueber den Einstellungen, wie die Seite darunter -->
+        <Border x:Name="KuerzelSeite" Background="{DynamicResource fRahmen}" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
+          <Grid>
+            <Border Height="39" VerticalAlignment="Top" Background="{DynamicResource fKopf}"/>
+            <Button x:Name="KuerzelSeiteZu" Style="{StaticResource Ecke}" HorizontalAlignment="Left" Tag="{x:Static t:Zeichen.Links}" ToolTip="{Binding Path=(t:Texte.Zurueck)}" AutomationProperties.Name="{Binding Path=(t:Texte.Zurueck)}"/>
+            <TextBlock Margin="0,10,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Text="{Binding Path=(t:Texte.KuerzelKopf)}" FontFamily="{StaticResource Titel}" FontSize="16"/>
+            <StackPanel Margin="0,47,0,0">
+                <Grid>
+                  <Button x:Name="KuerzelKnopf1" Style="{StaticResource Pfeilzeile}" Tag="ohne Pfeil" Content="{Binding Path=(t:Texte.KuerzelOeffnen)}"/>
+                  <StackPanel Height="37" Margin="0,0,0,4" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock x:Name="KuerzelText1" Margin="0,0,12,0" VerticalAlignment="Center" IsHitTestVisible="False" FontFamily="{StaticResource Klein}" FontSize="13"/>
+                    <Button x:Name="KuerzelWeg1" Style="{StaticResource Ecke}" Margin="-6,0,5,0" VerticalAlignment="Center" Tag="{x:Static t:Zeichen.Kreuz}" ToolTip="{Binding Path=(t:Texte.Entfernen)}" AutomationProperties.Name="{Binding Path=(t:Texte.Entfernen)}"/>
+                  </StackPanel>
+                </Grid>
+                <TextBlock Margin="12,5,12,18" Text="{Binding Path=(t:Texte.KuerzelHilfe)}" FontFamily="{StaticResource Text}" FontSize="12" LineHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource fText}"/>
+                <Grid>
+                  <Button x:Name="KuerzelKnopf2" Style="{StaticResource Pfeilzeile}" Tag="ohne Pfeil" Content="{Binding Path=(t:Texte.KuerzelWechseln)}"/>
+                  <StackPanel Height="37" Margin="0,0,0,4" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock x:Name="KuerzelText2" Margin="0,0,12,0" VerticalAlignment="Center" IsHitTestVisible="False" FontFamily="{StaticResource Klein}" FontSize="13"/>
+                    <Button x:Name="KuerzelWeg2" Style="{StaticResource Ecke}" Margin="-6,0,5,0" VerticalAlignment="Center" Tag="{x:Static t:Zeichen.Kreuz}" ToolTip="{Binding Path=(t:Texte.Entfernen)}" AutomationProperties.Name="{Binding Path=(t:Texte.Entfernen)}"/>
+                  </StackPanel>
+                </Grid>
+                <TextBlock Margin="12,5,12,8" Text="{Binding Path=(t:Texte.WechselHilfe)}" FontFamily="{StaticResource Text}" FontSize="12" LineHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource fText}"/>
+                <TextBlock x:Name="WechselPaar" Margin="12,0" FontFamily="{StaticResource KleinFett}" FontSize="12" LineHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource fLink}"/>
+            </StackPanel>
           </Grid>
         </Border>
 

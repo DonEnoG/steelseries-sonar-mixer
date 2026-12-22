@@ -107,7 +107,7 @@ namespace SonarMixer
         void Rueckmeldung(bool auf)
         {
             if (auf == (rueckmeldung.Visibility == Visibility.Visible)) return;
-            TastenWarten(false); Aufklappen(null); rueckmeldung.Visibility = auf ? Visibility.Visible : Visibility.Collapsed;
+            TastenWarten(null); Aufklappen(null); rueckmeldung.Visibility = auf ? Visibility.Visible : Visibility.Collapsed;
             if (!auf) { FlugEnden(); wurzel.Focus(); return; }
             if (postStand == "ok" && postGesehen) PostStand(""); postGesehen = true; rueckText.Focus();
         }

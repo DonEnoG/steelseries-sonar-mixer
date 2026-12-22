@@ -12,6 +12,7 @@ Sonar still does all the audio work. The mixer only operates it. It is an indepe
 ## What it does
 
 - Switches the output for all four Sonar channels (Game, Chat, Media, Aux) in one go.
+- Has a hotkey that jumps back and forth between the last two outputs you used, such as headphones and speakers. It works from anywhere, also in a game, and a small label shows the new device for a moment.
 - Switches the microphone and your favorite mic presets. Each preset shows the same icon as in the SteelSeries app.
 - Has a master fader, a mic fader and two mute buttons, with a live level meter. The faders stay in sync with the ones in the SteelSeries app, in both directions.
 - Tells you when the selected device is unplugged, or when the channels are spread over different devices.
@@ -23,7 +24,7 @@ Sonar still does all the audio work. The mixer only operates it. It is an indepe
 
 | Outputs | Mic presets | Settings | Idea or problem |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/outputs.png" width="185" alt="The list of output devices, unfolded"> | <img src="docs/presets.png" width="185" alt="The list of favorite mic presets, unfolded"> | <img src="docs/settings.png" width="185" alt="The settings: language, theme, keyboard shortcut, start with Windows, show the intro again, idea or problem"> | <img src="docs/feedback.png" width="185" alt="The page for ideas and problems: a text field, a field for a reply address and a Send button"> |
+| <img src="docs/outputs.png" width="185" alt="The list of output devices, unfolded"> | <img src="docs/presets.png" width="185" alt="The list of favorite mic presets, unfolded"> | <img src="docs/settings.png" width="185" alt="The settings: language, theme, keyboard shortcuts, start with Windows, show the intro again, idea or problem"> | <img src="docs/feedback.png" width="185" alt="The page for ideas and problems: a text field, a field for a reply address and a Send button"> |
 
 ## Requirements
 
@@ -53,7 +54,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 
 The script uses the C# compiler from Visual Studio or the Build Tools if you have them, and otherwise the one that ships with Windows. There are no packages and no downloads. The result is a single `SonarMixer.exe` of about 1 MB.
 
-The address the *Idea or problem* page sends to is not part of this repository. A build of your own therefore shows that sending is not set up. To send messages somewhere yourself, put one https address (a Discord webhook, for example) into `src/feedback-address.txt` before you build.
+The address the *Idea or problem* page sends to is built into the download but is not part of this repository, to keep spam bots away. A build of your own therefore shows that sending is not set up. To send messages somewhere yourself, put one https address (a Discord webhook, for example) into `src/feedback-address.txt` before you build.
 
 ## Using it
 
@@ -76,7 +77,7 @@ The address the *Idea or problem* page sends to is not part of this repository. 
 | --- | --- |
 | Language | Automatic (the language of Windows), or English, Deutsch, Español, Français, Português |
 | Theme | Dark or light |
-| Keyboard shortcut | Opens and closes the mixer from anywhere. Click the row and press the keys. Nothing is set by default, so the mixer does not take keys away from other programs |
+| Keyboard shortcuts | One opens and closes the mixer, one switches the output. Both work from anywhere. Click the row and press the keys. Nothing is set by default, so the mixer does not take keys away from other programs |
 | Start with Windows | Starts in the background, tray icon only |
 | Show the intro again | Plays the intro from the first start once more |
 | Idea or problem? Write to me | Opens a page where you can send the developer an idea, a wish or a problem |
@@ -90,6 +91,7 @@ Every change applies at once. The settings are stored in `%LOCALAPPDATA%\SonarMi
 | *(none)* | Show the mixer. If it is already running: open or close it |
 | `--start` | Start in the background, tray icon only |
 | `--show` | Show the mixer, never close it |
+| `--switch` | Let the running mixer switch the output, just like the hotkey. Handy for a Stream Deck or a macro key |
 | `--quit` | Quit the running mixer |
 | `--lang en` | Use this language for this start: `en`, `de`, `es`, `fr` or `pt` |
 | `--screenshots <folder> [demo] [light] [2x]` | Write pictures of every page. `demo` uses made-up devices and works without SteelSeries GG |
@@ -100,7 +102,7 @@ Every change applies at once. The settings are stored in `%LOCALAPPDATA%\SonarMi
 SteelSeries GG writes the address of its local service to `%ProgramData%\SteelSeries\GG\coreProps.json`. The mixer asks that service where Sonar is and then sends Sonar the same kind of commands its own mixer uses. Device names, device volume and the level meter come from the Windows audio interface (Core Audio).
 
 - Your audio settings stay on your PC. To control Sonar, the mixer only connects to the PC it runs on (`127.0.0.1`) and refuses any other address.
-- There are two things that reach the internet, and both only happen when you press a button. **Start a project** opens scalpello.de in your browser. **Send** on the page *Idea or problem* sends the developer what you wrote there, what you put into the reply field, and the version and language of the mixer. Nothing else is sent, and nothing is sent in the background.
+- There are two things that reach the internet, and both only happen when you press a button. **Start a project** opens scalpello.de in your browser. **Send** on the page *Idea or problem* sends the developer what you wrote there, what you put into the reply field, and the version and language of the mixer. It arrives in a Discord channel. Nothing else is sent, and nothing is sent in the background.
 - The level meter reads the peak value Windows already calculates. Nothing is recorded.
 - When you switch a device, the mixer also checks that Sonar's virtual devices are still the default in Windows. Driver updates sometimes change that. If so, it sets them back.
 - An open SteelSeries window does not notice changes made by other programs. To keep its faders in sync, the mixer moves Sonar's virtual device by 0.2 % and back, which makes Sonar report the new state. After a preset change it asks the SteelSeries app to load Sonar's state again.
@@ -134,12 +136,13 @@ Names and comments are in German. A small dictionary: *Ausgang* output, *Eingang
 | `src/Programm.cs` | Window, tray icon, menu, startup |
 | `src/Ton.cs` | Sonar's local interface and Windows Core Audio |
 | `src/Fenster.xaml` | Layout and styles of the mixer |
-| `src/Einstellungen.cs` | Settings, the colors of both themes, the keyboard shortcut |
+| `src/Einstellungen.cs` | Settings, the colors of both themes, the keyboard shortcuts |
 | `src/Willkommen.xaml`, `src/Willkommen.cs` | The intro and its four pages |
 | `src/Feier.cs` | The face and the confetti on the last page |
 | `src/Texte.cs` | All texts in five languages |
 | `src/Zeichen.cs` | The icons |
 | `src/Json.cs` | A small JSON reader, so the large .NET one does not have to be loaded |
+| `src/Wechsel.cs` | The hotkey that switches the output, and its small label |
 | `src/Bildchen.cs` | Reads the icons of the mic presets from the installed SteelSeries GG |
 | `src/Post.cs` | The page *Idea or problem* and sending its message |
 | `src/Probe.cs` | The `--measure` run |

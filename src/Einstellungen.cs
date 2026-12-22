@@ -1,4 +1,4 @@
-// Mixer for SteelSeries Sonar: was man einstellen kann. Sprache (Texte.cs), dunkel oder hell, Tastenkuerzel, Autostart.
+// Mixer for SteelSeries Sonar: was man einstellen kann. Sprache (Texte.cs), dunkel oder hell, zwei Tastenkuerzel, Autostart.
 // Alles gilt sofort, einen Knopf zum Speichern gibt es nicht.
 using System;
 using System.Collections.Generic;
@@ -93,23 +93,25 @@ namespace SonarMixer
         public static void Waehlen(bool hell) { if (hell == Hell) return; Merkzettel.Setzen("theme", hell ? "light" : "dark"); Anwenden(hell); }
     }
 
-    // Tasten, die den Mixer von ueberall oeffnen und schliessen. Ab Werk ist nichts gesetzt, sonst nimmt das Programm vielleicht einem anderen die Tasten weg.
-    static class Kuerzel
+    // Tasten, die von ueberall wirken: eine oeffnet und schliesst den Mixer, eine wechselt den Ausgang. Ab Werk ist nichts gesetzt, sonst nimmt das Programm vielleicht einem anderen die Tasten weg.
+    sealed class Kuerzel
     {
-        static readonly KeyGestureConverter Form = new KeyGestureConverter(); static IntPtr fenster; const int Nr = 1;
-        public static KeyGesture Tasten { get; private set; }
+        public static readonly Kuerzel Oeffnen = new Kuerzel(1, "shortcut"), Wechseln = new Kuerzel(2, "shortcut-switch"); static readonly Kuerzel[] Alle = { Oeffnen, Wechseln };
+        static readonly KeyGestureConverter Form = new KeyGestureConverter(); static IntPtr fenster;
+        public readonly int Nr; readonly string merkname; public KeyGesture Tasten { get; private set; }
+        Kuerzel(int nr, string name) { Nr = nr; merkname = name; }
 
-        public static void Bereit(IntPtr h) { fenster = h; try { var s = Merkzettel.Holen("shortcut"); if (s != "") Belegen((KeyGesture)Form.ConvertFromInvariantString(s)); } catch (Exception e) { Steuerung.Protokoll(e); } }
-        // Beim Druecken neuer Tasten ruht das alte Kuerzel, sonst ginge das Fenster dabei zu.
-        public static void Ruhe(bool an) { if (Tasten == null || fenster == IntPtr.Zero) return; if (an) UnregisterHotKey(fenster, Nr); else Anmelden(Tasten); }
-        public static bool Belegen(KeyGesture k)
+        public static void Bereit(IntPtr h) { fenster = h; foreach (var k in Alle) try { var s = Merkzettel.Holen(k.merkname); if (s != "") k.Belegen((KeyGesture)Form.ConvertFromInvariantString(s)); } catch (Exception e) { Steuerung.Protokoll(e); } }
+        // Beim Druecken neuer Tasten ruhen die alten, sonst ginge das Fenster dabei zu.
+        public static void Ruhe(bool an) { if (fenster == IntPtr.Zero) return; foreach (var k in Alle) if (k.Tasten != null) { if (an) UnregisterHotKey(fenster, k.Nr); else k.Anmelden(k.Tasten); } }
+        public bool Belegen(KeyGesture k)
         {
             if (fenster != IntPtr.Zero) UnregisterHotKey(fenster, Nr);
-            if (k != null && !Anmelden(k)) return false;                                   // hat schon ein anderes Programm
+            if (k != null && (Alle.Any(x => x != this && x.Tasten != null && x.Tasten.Key == k.Key && x.Tasten.Modifiers == k.Modifiers) || !Anmelden(k))) return false;       // hat schon das andere Kuerzel oder ein anderes Programm
             Tasten = k; return true;
         }
-        public static void Merken() { Merkzettel.Setzen("shortcut", Tasten == null ? "" : Form.ConvertToInvariantString(Tasten)); }
-        static bool Anmelden(KeyGesture k) { return fenster == IntPtr.Zero || RegisterHotKey(fenster, Nr, (uint)k.Modifiers | 0x4000, (uint)KeyInterop.VirtualKeyFromKey(k.Key)); }
+        public void Merken() { Merkzettel.Setzen(merkname, Tasten == null ? "" : Form.ConvertToInvariantString(Tasten)); }
+        bool Anmelden(KeyGesture k) { return fenster == IntPtr.Zero || RegisterHotKey(fenster, Nr, (uint)k.Modifiers | 0x4000, (uint)KeyInterop.VirtualKeyFromKey(k.Key)); }
 
         public static string Name(ModifierKeys m, Key k)
         {
@@ -126,20 +128,24 @@ namespace SonarMixer
     // Die Seite hinter dem Knopf unten rechts. Sie liegt ueber dem Mixer und geht mit demselben Knopf, dem Pfeil, mit Esc und beim Schliessen des Fensters wieder weg.
     sealed partial class Steuerung
     {
-        FrameworkElement einstellungen; Reihe spracheWahl; Panel sprachen; ToggleButton autostart, einstellKnopf; Eintrag dunkel, hell; TextBlock kuerzelText; Button kuerzelWeg; bool wartetAufTasten;
+        FrameworkElement einstellungen; Reihe spracheWahl; Panel sprachen; ToggleButton autostart, einstellKnopf; Eintrag dunkel, hell; FrameworkElement kuerzelSeite;
+        sealed class KuerzelZeile { public Kuerzel K; public Button Knopf, Weg; public TextBlock Text; }
+        KuerzelZeile[] kuerzel; KuerzelZeile wartet;       // wartet: in dieser Zeile sollen gerade neue Tasten gedrueckt werden
 
         void EinstellungenBauen()
         {
             einstellungen = F<FrameworkElement>("Einstellungen"); spracheWahl = F<Reihe>("SpracheWahl"); sprachen = F<Panel>("Sprachen"); autostart = F<ToggleButton>("AutostartKnopf");
-            dunkel = F<Eintrag>("Dunkel"); hell = F<Eintrag>("Hell"); kuerzelText = F<TextBlock>("KuerzelText"); kuerzelWeg = F<Button>("KuerzelWeg");
+            dunkel = F<Eintrag>("Dunkel"); hell = F<Eintrag>("Hell"); kuerzelSeite = F<FrameworkElement>("KuerzelSeite");
             einstellKnopf = F<ToggleButton>("EinstellKnopf"); einstellKnopf.Click += (o, e) => Einstellungen(einstellKnopf.IsChecked == true); F<Button>("EinstellungenZu").Click += (o, e) => Einstellungen(false);
             F<TextBlock>("Version").Text = "Version " + Assembly.GetExecutingAssembly().GetName().Version.ToString(2);
 
             Klappbar(spracheWahl, "SprachKlappe", sprachen);
             for (int i = -1; i < Texte.Codes.Length; i++) { int nr = i; var z = new Eintrag { Style = (Style)w.FindResource("Auswahl") }; z.Click += (o, e) => { Aufklappen(null); Texte.Waehlen(nr); }; sprachen.Children.Add(z); }
             dunkel.Click += (o, e) => Design.Waehlen(false); hell.Click += (o, e) => Design.Waehlen(true);
-            F<Button>("KuerzelKnopf").Click += (o, e) => TastenWarten(!wartetAufTasten); kuerzelWeg.Click += (o, e) => { Kuerzel.Belegen(null); Kuerzel.Merken(); TastenWarten(false); wurzel.Focus(); };
-            w.PreviewMouseDown += (o, e) => { if (wartetAufTasten && !F<Button>("KuerzelKnopf").IsMouseOver) TastenWarten(false); };
+            kuerzel = new[] { Kuerzel.Oeffnen, Kuerzel.Wechseln }.Select(k => new KuerzelZeile { K = k, Knopf = F<Button>("KuerzelKnopf" + k.Nr), Weg = F<Button>("KuerzelWeg" + k.Nr), Text = F<TextBlock>("KuerzelText" + k.Nr) }).ToArray();
+            foreach (var q in kuerzel) { var z = q; z.Knopf.Click += (o, e) => TastenWarten(wartet == z ? null : z); z.Weg.Click += (o, e) => { TastenWarten(null); z.K.Belegen(null); z.K.Merken(); KuerzelZeigen(); wurzel.Focus(); }; }
+            F<Button>("KuerzelSeiteKnopf").Click += (o, e) => KuerzelSeite(true); F<Button>("KuerzelSeiteZu").Click += (o, e) => KuerzelSeite(false);
+            w.PreviewMouseDown += (o, e) => { if (wartet != null && !wartet.Knopf.IsMouseOver) TastenWarten(null); };
             autostart.Click += (o, e) => { try { Autostart = autostart.IsChecked == true; } catch (Exception f) { Protokoll(f); } autostart.IsChecked = Autostart; };
             F<Button>("IntroKnopf").Click += (o, e) => { Verstecken(); WillkommenZeigen(); };
 
@@ -148,9 +154,9 @@ namespace SonarMixer
 
         void Einstellungen(bool auf)
         {
-            einstellKnopf.IsChecked = auf; if (!auf && rueckmeldung != null) Rueckmeldung(false);
+            einstellKnopf.IsChecked = auf; if (!auf && rueckmeldung != null) { Rueckmeldung(false); KuerzelSeite(false); }
             if (auf == (einstellungen.Visibility == Visibility.Visible)) return;
-            TastenWarten(false); Aufklappen(null); einstellungen.Visibility = auf ? Visibility.Visible : Visibility.Collapsed; wurzel.Focus(); if (!auf) return;
+            TastenWarten(null); Aufklappen(null); einstellungen.Visibility = auf ? Visibility.Visible : Visibility.Collapsed; wurzel.Focus(); if (!auf) return;
             dunkel.IsChecked = !Design.Hell; hell.IsChecked = Design.Hell; autostart.IsChecked = Autostart;
         }
 
@@ -165,23 +171,31 @@ namespace SonarMixer
 
         // ---- Tastenkuerzel aufnehmen: anklicken, Tasten druecken, fertig. Esc bricht ab, Entf nimmt es wieder weg.
 
+        void KuerzelSeite(bool auf)
+        {
+            if (auf == (kuerzelSeite.Visibility == Visibility.Visible)) return;
+            TastenWarten(null); Aufklappen(null); PaarZeigen(); kuerzelSeite.Visibility = auf ? Visibility.Visible : Visibility.Collapsed; wurzel.Focus();
+        }
         void KuerzelZeigen(string text = null)
         {
-            var k = Kuerzel.Tasten; kuerzelText.Text = text ?? (wartetAufTasten ? Texte.TastenDruecken : k == null ? Texte.Keins : Kuerzel.Name(k.Modifiers, k.Key));
-            kuerzelText.SetResourceReference(TextBlock.ForegroundProperty, wartetAufTasten ? "fLink" : "fLeise"); kuerzelWeg.Visibility = k != null && !wartetAufTasten ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var z in kuerzel)
+            {
+                var k = z.K.Tasten; bool hier = z == wartet; z.Text.Text = hier ? text ?? Texte.TastenDruecken : k == null ? Texte.Keins : Kuerzel.Name(k.Modifiers, k.Key);
+                z.Text.SetResourceReference(TextBlock.ForegroundProperty, hier ? "fLink" : "fLeise"); z.Weg.Visibility = k != null && !hier ? Visibility.Visible : Visibility.Collapsed;
+            }
         }
-        void TastenWarten(bool an) { if (an != wartetAufTasten) { wartetAufTasten = an; Kuerzel.Ruhe(an); } KuerzelZeigen(); }
+        void TastenWarten(KuerzelZeile z) { bool vorher = wartet != null; wartet = z; if (vorher != (z != null)) Kuerzel.Ruhe(z != null); KuerzelZeigen(); }
 
         void TasteAufnehmen(KeyEventArgs e)
         {
             e.Handled = true; if (e.IsRepeat) return;
             var k = e.Key == Key.System ? e.SystemKey : e.Key; var m = Keyboard.Modifiers;
-            if (k == Key.Escape && m == 0) { TastenWarten(false); return; }
-            if ((k == Key.Delete || k == Key.Back) && m == 0) { Kuerzel.Belegen(null); Kuerzel.Merken(); wartetAufTasten = false; KuerzelZeigen(); return; }
+            if (k == Key.Escape && m == 0) { TastenWarten(null); return; }
+            if ((k == Key.Delete || k == Key.Back) && m == 0) { var z = wartet; TastenWarten(null); z.K.Belegen(null); z.K.Merken(); KuerzelZeigen(); return; }
             if (k == Key.LeftCtrl || k == Key.RightCtrl || k == Key.LeftAlt || k == Key.RightAlt || k == Key.LeftShift || k == Key.RightShift || k == Key.LWin || k == Key.RWin) { KuerzelZeigen(Kuerzel.Name(m, Key.None)); return; }
             KeyGesture g; try { g = new KeyGesture(k, m); } catch (NotSupportedException) { KuerzelZeigen(); return; }      // einzelne Buchstaben gehen nicht, die braucht man zum Schreiben
-            if (!Kuerzel.Belegen(g)) { KuerzelZeigen(Texte.SchonBelegt); return; }
-            Kuerzel.Merken(); wartetAufTasten = false; KuerzelZeigen();
+            var neu = wartet; if (!neu.K.Belegen(g)) { KuerzelZeigen(Texte.SchonBelegt); return; }
+            neu.K.Merken(); TastenWarten(null);
         }
     }
 }

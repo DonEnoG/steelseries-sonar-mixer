@@ -222,7 +222,7 @@ namespace SonarMixer
             wieder.Tick += (o, e) => { if (stand != null || ++versuche > 60) wieder.Stop(); else if (!offen) Auffrischen(); };
             w.Deactivated += (o, e) => { if (offen) { zuletztZu = Environment.TickCount; Verstecken(); } };
             w.PreviewMouseDown += (o, e) => { var r = Offene; if (r != null && !r.IsMouseOver && !klappen[r].IsMouseOver) Aufklappen(null); };
-            w.PreviewKeyDown += Taste; w.PreviewKeyUp += (o, e) => { if (wartetAufTasten && kuerzelText.Text != Texte.SchonBelegt) KuerzelZeigen(Keyboard.Modifiers == 0 ? null : Kuerzel.Name(Keyboard.Modifiers, Key.None)); };
+            w.PreviewKeyDown += Taste; w.PreviewKeyUp += (o, e) => { if (wartet != null && wartet.Text.Text != Texte.SchonBelegt) KuerzelZeigen(Keyboard.Modifiers == 0 ? null : Kuerzel.Name(Keyboard.Modifiers, Key.None)); };
             w.Closing += (o, e) => { e.Cancel = !beendet; if (!beendet) Verstecken(); };
         }
 
@@ -237,9 +237,9 @@ namespace SonarMixer
 
         void Taste(object o, KeyEventArgs e)
         {
-            if (wartetAufTasten) { TasteAufnehmen(e); return; }
+            if (wartet != null) { TasteAufnehmen(e); return; }
             if (e.OriginalSource is TextBox) return;
-            if (e.Key == Key.Escape) { e.Handled = true; if (Offene != null) Aufklappen(null); else if (rueckmeldung.IsVisible) Rueckmeldung(false); else if (einstellungen.IsVisible) Einstellungen(false); else Verstecken(); }
+            if (e.Key == Key.Escape) { e.Handled = true; if (Offene != null) Aufklappen(null); else if (rueckmeldung.IsVisible) Rueckmeldung(false); else if (kuerzelSeite.IsVisible) KuerzelSeite(false); else if (einstellungen.IsVisible) Einstellungen(false); else Verstecken(); }
             else if (wurzel.IsFocused && !einstellungen.IsVisible && (e.Key == Key.Up || e.Key == Key.Down)) { e.Handled = true; aus.Laut.Value += e.Key == Key.Up ? 2 : -2; }   // direkt nach dem Oeffnen: Pfeiltasten = lauter, leiser
         }
 
@@ -261,7 +261,7 @@ namespace SonarMixer
             SetWindowLongPtr(h.Handle, -20, (IntPtr)((long)GetWindowLongPtr(h.Handle, -20) | 0x80));   // nicht in Alt+Tab zeigen
             wurzel.Opacity = 0; w.ShowActivated = false; w.Left = -20000; w.Top = -20000; w.Show(); w.Hide(); w.ShowActivated = true;
 
-            Warten(@"Local\SonarMixer.Zeigen", Zeigen); Warten(@"Local\SonarMixer.Umschalten", VonAussen); Warten(@"Local\SonarMixer.Ende", Beenden);
+            Warten(@"Local\SonarMixer.Zeigen", Zeigen); Warten(@"Local\SonarMixer.Umschalten", VonAussen); Warten(@"Local\SonarMixer.Wechseln", Wechseln); Warten(@"Local\SonarMixer.Ende", Beenden);
             Auffrischen();
             if (gleichZeigen) Zeigen(); else Speicher();
         }
@@ -332,7 +332,7 @@ namespace SonarMixer
                 else if (was == 0x7B) MenueZeigen();
                 else if (was == 0x200 && !offen && Environment.TickCount - letzterTipp > 3000) { letzterTipp = Environment.TickCount; Auffrischen(); }   // Maus drueber: Text aktualisieren
             }
-            else if (msg == 0x312) VonAussen();                                           // das Tastenkuerzel aus den Einstellungen
+            else if (msg == 0x312) { if ((int)wp == Kuerzel.Wechseln.Nr) Wechseln(); else VonAussen(); }       // die Tastenkuerzel aus den Einstellungen
             else if (msg == 0x1A && symbolDa && symbolHell != LeisteHell) SymbolSetzen();   // Windows wurde auf hell oder dunkel umgestellt
             else if (msg == (int)leisteNeu) { symbolDa = false; SymbolSetzen(); }          // Explorer wurde neu gestartet
             return IntPtr.Zero;
@@ -385,12 +385,18 @@ namespace SonarMixer
 
         void Platzieren()
         {
-            RECT r; var id = new NOTIFYICONIDENTIFIER { cbSize = Marshal.SizeOf(typeof(NOTIFYICONIDENTIFIER)), hWnd = symbolFenster.Handle, uID = 1 };
-            if (Shell_NotifyIconGetRect(ref id, out r) != 0) { POINT p; GetCursorPos(out p); r = new RECT { L = p.X, T = p.Y, R = p.X + 1, B = p.Y + 1 }; }
-            var mon = MonitorFromRect(ref r, 2); var mi = new MONITORINFO { cbSize = Marshal.SizeOf(typeof(MONITORINFO)) }; GetMonitorInfo(mon, ref mi);
-            uint dx, dy; double f = GetDpiForMonitor(mon, 0, out dx, out dy) == 0 ? dx / 96.0 : 1;
+            MONITORINFO mi; double f = Bildschirm(out mi);
             int rand = (int)Math.Round(12 * f), b = (int)Math.Round(w.Width * f), h = (int)Math.Round(w.Height * f);
             SetWindowPos(new WindowInteropHelper(w).Handle, (IntPtr)(-1), mi.Arbeit.R - b - rand, mi.Arbeit.B - h - rand, b, h, 0x10);
+        }
+
+        // Der Bildschirm, auf dem das Symbol sitzt, und wie stark Windows dort vergroessert.
+        double Bildschirm(out MONITORINFO mi)
+        {
+            RECT r; var id = new NOTIFYICONIDENTIFIER { cbSize = Marshal.SizeOf(typeof(NOTIFYICONIDENTIFIER)), hWnd = symbolFenster.Handle, uID = 1 };
+            if (Shell_NotifyIconGetRect(ref id, out r) != 0) { POINT p; GetCursorPos(out p); r = new RECT { L = p.X, T = p.Y, R = p.X + 1, B = p.Y + 1 }; }
+            var mon = MonitorFromRect(ref r, 2); mi = new MONITORINFO { cbSize = Marshal.SizeOf(typeof(MONITORINFO)) }; GetMonitorInfo(mon, ref mi);
+            uint dx, dy; return GetDpiForMonitor(mon, 0, out dx, out dy) == 0 ? dx / 96.0 : 1;
         }
 
         // Gibt den Arbeitsspeicher frei, den das Fenster nur beim Zeigen braucht.
@@ -455,7 +461,7 @@ namespace SonarMixer
             liest = false;
             if (fehler != null) Protokoll(fehler);
             if (s == null) { sonarMikro = ""; Hinweis(g); }
-            else if (nr == aenderung && sendet == 0) Anwenden(s);       // sonst gerade selbst umgestellt, der gelesene Stand ist schon alt
+            else if (nr == aenderung && sendet == 0) { GeraetMerken(s); Anwenden(s); }       // sonst gerade selbst umgestellt, der gelesene Stand ist schon alt
             if (nochmal) { nochmal = false; Auffrischen(); }
         }
 
@@ -731,17 +737,19 @@ namespace SonarMixer
     {
         // Schalter:  --start             im Hintergrund starten, nur das Symbol neben der Uhr (so startet es mit Windows)
         //            --show              das Fenster zeigen. Ohne Schalter: zeigen, und beim naechsten Aufruf wieder verstecken
+        //            --switch            den laufenden Mixer den Ausgang wechseln lassen, wie mit dem Tastenkuerzel
         //            --quit              den laufenden Mixer beenden
         //            --lang de           Sprache nur fuer diesen Start: en, de, es, fr oder pt
         //            --screenshots <Ordner> [demo] [light] [2x]     Bilder des Fensters schreiben (demo: mit ausgedachten Geraeten, ohne SteelSeries; light: helles Design)
         //            --measure <Sekunden> <Datei> [...]     messen, was das Programm an Rechenzeit und Speicher braucht (siehe Probe.cs)
-        static readonly string[] Schalter = { "--start", "--show", "--quit", "--lang", "--screenshots", "--measure" };
+        static readonly string[] Schalter = { "--start", "--show", "--switch", "--quit", "--lang", "--screenshots", "--measure" };
 
         [STAThread]
         static int Main(string[] a)
         {
             foreach (var x in a) if (x.StartsWith("--", StringComparison.Ordinal) && Array.IndexOf(Schalter, x) < 0) return 2;   // unbekannter Schalter: lieber nichts tun, als das Fenster umzuschalten
             if (a.Length > 0 && a[0] == "--quit") { Signal(@"Local\SonarMixer.Ende"); return 0; }
+            if (a.Length > 0 && a[0] == "--switch") { Signal(@"Local\SonarMixer.Wechseln"); return 0; }
             if (a.Length > 0 && a[0] == "--screenshots") return a.Length > 1 ? Bilder(a[1], Array.IndexOf(a, "demo") > 1, Array.IndexOf(a, "light") > 1, Array.IndexOf(a, "2x") > 1 ? 2 : 1) : 2;
             if (a.Length > 0 && a[0] == "--measure") return a.Length > 2 ? ProbeLauf(a[1], a[2]) : 2;
             bool neu;
@@ -783,6 +791,7 @@ namespace SonarMixer
             for (int i = 0; i < 5; i++) f.WillkommenBild(n(i < 4 ? "9-welcome-" + (i + 1) : "9-welcome-confetti"), Math.Min(i, 3), mal, demo, i == 4);
             f = new Steuerung(); f.Anwenden(lies()); f.EinstellungenBild(n("10-settings"), "", mal); f.EinstellungenBild(n("11-language"), "sprache", mal); f.MenueBild(n("12-menu"), mal);
             f = new Steuerung(); f.Anwenden(lies()); f.RueckmeldungBild(n("13-feedback"), mal, demo ? Texte.RueckBeispiel : ""); f = new Steuerung(); f.Anwenden(lies()); f.RueckmeldungBild(n("14-feedback-empty"), mal, ""); f.FlugBild(n("15-feedback-sent"), mal, Flieger.Fertig);
+            if (demo) Kuerzel.Wechseln.Belegen(new KeyGesture(Key.S, ModifierKeys.Control | ModifierKeys.Alt)); f = new Steuerung(); f.Anwenden(lies()); f.KuerzelBild(n("16-shortcuts"), mal); f.AnzeigeBild(n("17-switched"), mal);
             return 0;
         }
 
