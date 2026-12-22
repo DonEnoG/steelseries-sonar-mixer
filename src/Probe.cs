@@ -42,7 +42,7 @@ namespace SonarMixer
             foreach (var k in s.Wege.Keys.OrderBy(x => x, StringComparer.Ordinal)) t.AppendLine("  route " + k + " = " + s.Wege[k]);
             t.AppendLine(F("  volume master={0} muted={1} mic={2} muted={3} channels={4}", zahl(s.Ton.Master), s.Ton.MasterStumm, zahl(s.Ton.Mikro), s.Ton.MikroStumm, string.Join(" ", s.Ton.Kanal.Select(zahl))));
             t.AppendLine("  selected preset = " + s.ProfilId);
-            foreach (var p in s.Profile) t.AppendLine(F("  preset {0} | {1} | favorite={2} position={3}", p.Id, p.Name, p.Favorit, p.Platz));
+            foreach (var p in s.Profile) t.AppendLine(F("  preset {0} | {1} | image={4} | favorite={2} position={3}", p.Id, p.Name, p.Favorit, p.Platz, p.Bild));
             foreach (var g in s.Ausgaenge) t.AppendLine(F("  output {0} | {1} | {2} | form={3} active={4} volume={5}", g.Id, g.Name, g.Detail, g.Form, g.Aktiv, zahl(g.Laut)));
             foreach (var g in s.Eingaenge) t.AppendLine(F("  input {0} | {1} | {2} | form={3} active={4} volume={5}", g.Id, g.Name, g.Detail, g.Form, g.Aktiv, zahl(g.Laut)));
             return t.ToString();

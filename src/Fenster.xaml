@@ -75,7 +75,7 @@
               <Grid MaxWidth="110" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <Border Width="16" Height="16" CornerRadius="4" HorizontalAlignment="Left" Background="{TemplateBinding Farbe}">
-                  <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="{TemplateBinding Kurz}" FontFamily="{StaticResource KleinFett}" FontSize="10" Foreground="{DynamicResource fWeiss}"/>
+                  <Grid><TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="{TemplateBinding Kurz}" FontFamily="{StaticResource KleinFett}" FontSize="10" Foreground="{DynamicResource fWeiss}"/><Viewbox Width="10" Height="10"><Canvas Width="32" Height="32"><Path Data="{TemplateBinding Bild}" Fill="{DynamicResource fWeiss}"/></Canvas></Viewbox></Grid>
                 </Border>
                 <TextBlock Grid.Column="1" Visibility="Hidden" Text="{TemplateBinding Titel}" FontFamily="{StaticResource Fett}" FontSize="12"/>
                 <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{TemplateBinding Titel}" TextTrimming="CharacterEllipsis" FontFamily="{StaticResource Fett}" FontSize="12"/>
@@ -188,7 +188,7 @@
             <Border x:Name="G" Background="{DynamicResource fReihe}" CornerRadius="4" Padding="5,0,0,0">
               <DockPanel>
                 <Border Width="18" Height="18" CornerRadius="4" Background="{TemplateBinding Farbe}">
-                  <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="{TemplateBinding Kurz}" FontFamily="{StaticResource KleinFett}" FontSize="11" Foreground="{DynamicResource fWeiss}"/>
+                  <Grid><TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="{TemplateBinding Kurz}" FontFamily="{StaticResource KleinFett}" FontSize="11" Foreground="{DynamicResource fWeiss}"/><Viewbox Width="12" Height="12"><Canvas Width="32" Height="32"><Path Data="{TemplateBinding Bild}" Fill="{DynamicResource fWeiss}"/></Canvas></Viewbox></Grid>
                 </Border>
                 <TextBlock Margin="4,0,0,0" VerticalAlignment="Center" Text="{TemplateBinding Titel}" TextTrimming="CharacterEllipsis" FontFamily="{StaticResource Leicht}" FontSize="12"><TextBlock.RenderTransform><TranslateTransform Y="-1"/></TextBlock.RenderTransform></TextBlock>
               </DockPanel>
@@ -218,6 +218,7 @@
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="G" Property="Background" Value="{DynamicResource fKnopfHell}"/><Setter Property="Foreground" Value="{DynamicResource fKnopfTextHell}"/></Trigger>
               <Trigger Property="IsPressed" Value="True"><Setter TargetName="G" Property="Background" Value="{DynamicResource fKnopfTief}"/><Setter Property="Foreground" Value="{DynamicResource fKnopfTextTief}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="G" Property="Opacity" Value=".4"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -342,10 +343,10 @@
       </Setter>
     </Style>
 
-    <!-- Wer das hier gebaut hat: Foto, Name und der Knopf zum Anfragen, in einer ruhigen Zeile unter den Einstellungen. Die ganze Zeile ist ein Knopf.
+    <!-- Wer das hier gebaut hat: Foto, ein kurzer Satz in Ich-Form und der Knopf zum Anfragen, in einer ruhigen Zeile unter den Einstellungen. Die ganze Zeile ist ein Knopf.
          Der kleine Knopf ist orange wie der letzte Knopf im Intro: neben dem violetten Knopf darunter die eine Stelle, die auffallen darf. -->
     <Style x:Key="Visitenkarte" TargetType="Button">
-      <Setter Property="Height" Value="40"/>
+      <Setter Property="Height" Value="46"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Fokus}"/>
       <Setter Property="ToolTip" Value="scalpello.de"/>
@@ -359,9 +360,9 @@
                 <Border x:Name="Knopf" DockPanel.Dock="Right" Height="28" VerticalAlignment="Center" Background="#FAA630" CornerRadius="4" Padding="12,0">
                   <TextBlock VerticalAlignment="Center" Text="{Binding Path=(t:Texte.Anfragen)}" FontFamily="{StaticResource KleinFett}" FontSize="12" Foreground="#171F24"/>
                 </Border>
-                <StackPanel Margin="12,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
-                  <TextBlock Text="{Binding Path=(t:Texte.Entwickler)}" FontFamily="{StaticResource Klein}" FontSize="12" Foreground="{DynamicResource fLeise}"/>
-                  <TextBlock Text="{Binding Path=(t:Texte.EntwicklerName)}" FontFamily="{StaticResource Klein}" FontSize="12" Foreground="{DynamicResource fText}"/>
+                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Path=(t:Texte.IchBin)}" FontFamily="{StaticResource KleinFett}" FontSize="13" Foreground="{DynamicResource fStark}"/>
+                  <TextBlock Margin="0,1,0,0" Text="{Binding Path=(t:Texte.GruenderKurz)}" FontFamily="{StaticResource Klein}" FontSize="11" LineHeight="14" Foreground="{DynamicResource fLeise}"/>
                 </StackPanel>
               </DockPanel>
             </Border>
@@ -375,8 +376,34 @@
     </Style>
 
     <!-- Einstellungen: jede Zeile hat links den Namen und rechts, was gerade eingestellt ist -->
+    <!-- Ein Feld zum Schreiben: eine ruhige Flaeche ohne Rand, die beim Schreiben die Farbe wechselt. Tag ist der graue Text, solange nichts drinsteht. -->
+    <Style x:Key="Feld" TargetType="TextBox">
+      <Setter Property="FontFamily" Value="{StaticResource Klein}"/><Setter Property="FontSize" Value="13"/>
+      <Setter Property="Foreground" Value="{DynamicResource fStark}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource fStark}"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource fViolett}"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="ContextMenu" Value="{x:Null}"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="G" Background="{DynamicResource fFeld}" CornerRadius="4" Padding="10,8">
+              <Grid>
+                <TextBlock x:Name="P" Margin="2,0" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" TextWrapping="Wrap" Foreground="{DynamicResource fLeise}" IsHitTestVisible="False" Visibility="Collapsed"/>
+                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="Text" Value=""><Setter TargetName="P" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="G" Property="Background" Value="{DynamicResource fAuswahl}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="Zeile" TargetType="ButtonBase">
-      <Setter Property="Height" Value="42"/><Setter Property="Margin" Value="0,0,0,4"/>
+      <Setter Property="Height" Value="37"/><Setter Property="Margin" Value="0,0,0,4"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Foreground" Value="{DynamicResource fText}"/>
       <Setter Property="FontFamily" Value="{StaticResource Klein}"/><Setter Property="FontSize" Value="13"/>
@@ -584,7 +611,7 @@
             <TextBlock Margin="0,10,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Text="{Binding Path=(t:Texte.EinstellungenKopf)}" FontFamily="{StaticResource Titel}" FontSize="16"/>
             <StackPanel Margin="0,47,0,0">
               <t:Reihe x:Name="SpracheWahl" Style="{StaticResource WahlZeile}" Content="{Binding Path=(t:Texte.Sprache)}"/>
-              <Border Height="42" Margin="0,0,0,4" Background="{DynamicResource fFeld}" CornerRadius="4" Padding="12,0,6,0">
+              <Border Height="37" Margin="0,0,0,4" Background="{DynamicResource fFeld}" CornerRadius="4" Padding="12,0,6,0">
                 <Grid>
                   <TextBlock VerticalAlignment="Center" Text="{Binding Path=(t:Texte.Aussehen)}" FontFamily="{StaticResource Klein}" FontSize="13"/>
                   <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{DynamicResource fRahmen}" CornerRadius="4" Padding="2">
@@ -597,19 +624,37 @@
               </Border>
               <Grid>
                 <Button x:Name="KuerzelKnopf" Style="{StaticResource Pfeilzeile}" Tag="ohne Pfeil" Content="{Binding Path=(t:Texte.Tastenkuerzel)}" ToolTip="{Binding Path=(t:Texte.KuerzelHilfe)}"/>
-                <StackPanel Height="42" Margin="0,0,0,4" Orientation="Horizontal" HorizontalAlignment="Right">
+                <StackPanel Height="37" Margin="0,0,0,4" Orientation="Horizontal" HorizontalAlignment="Right">
                   <TextBlock x:Name="KuerzelText" Margin="0,0,12,0" VerticalAlignment="Center" IsHitTestVisible="False" FontFamily="{StaticResource Klein}" FontSize="13"/>
                   <Button x:Name="KuerzelWeg" Style="{StaticResource Ecke}" Margin="-6,0,5,0" VerticalAlignment="Center" Tag="{x:Static t:Zeichen.Kreuz}" ToolTip="{Binding Path=(t:Texte.Entfernen)}" AutomationProperties.Name="{Binding Path=(t:Texte.Entfernen)}"/>
                 </StackPanel>
               </Grid>
               <t:Schaltknopf x:Name="AutostartKnopf" Style="{StaticResource Schalter}" Content="{Binding Path=(t:Texte.Autostart)}"/>
               <Button x:Name="IntroKnopf" Style="{StaticResource Pfeilzeile}" Content="{Binding Path=(t:Texte.IntroZeigen)}"/>
+              <Button x:Name="RueckKnopf" Style="{StaticResource Pfeilzeile}" Content="{Binding Path=(t:Texte.RueckZeile)}"/>
             </StackPanel>
-            <Button Tag="Scalpello" Style="{StaticResource Visitenkarte}" Margin="0,0,0,14" VerticalAlignment="Bottom"/>
+            <Button Tag="Scalpello" Style="{StaticResource Visitenkarte}" Margin="0,0,0,3" VerticalAlignment="Bottom"/>
 
-            <Border x:Name="SprachKlappe" Width="212" Margin="0,91,0,0" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource fKopf}" CornerRadius="4" Padding="5" Visibility="Collapsed">
+            <Border x:Name="SprachKlappe" Width="212" Margin="0,86,0,0" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource fKopf}" CornerRadius="4" Padding="5" Visibility="Collapsed">
               <StackPanel x:Name="Sprachen" KeyboardNavigation.DirectionalNavigation="Contained"/>
             </Border>
+          </Grid>
+        </Border>
+
+        <!-- Idee oder Problem: liegt ueber den Einstellungen. Der Pfeil und Esc fuehren dorthin zurueck. Gesendet wird erst mit dem Knopf (siehe Post.cs). -->
+        <Border x:Name="Rueckmeldung" Background="{DynamicResource fRahmen}" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
+          <Grid>
+            <Border Height="39" VerticalAlignment="Top" Background="{DynamicResource fKopf}"/>
+            <Button x:Name="RueckmeldungZu" Style="{StaticResource Ecke}" HorizontalAlignment="Left" TabIndex="4" Tag="{x:Static t:Zeichen.Links}" ToolTip="{Binding Path=(t:Texte.Zurueck)}" AutomationProperties.Name="{Binding Path=(t:Texte.Zurueck)}"/>
+            <TextBlock Margin="0,10,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Text="{Binding Path=(t:Texte.RueckKopf)}" FontFamily="{StaticResource Titel}" FontSize="16"/>
+            <Grid Margin="0,47,0,0">
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <TextBlock Margin="4,1,4,9" Text="{Binding Path=(t:Texte.RueckEinladung)}" FontFamily="{StaticResource Text}" FontSize="12" LineHeight="18" TextWrapping="Wrap" Foreground="{DynamicResource fText}"/>
+              <TextBox x:Name="RueckText" Grid.Row="1" Style="{StaticResource Feld}" TabIndex="1" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Hidden" Tag="{Binding Path=(t:Texte.RueckPlatz)}" AutomationProperties.Name="{Binding Path=(t:Texte.RueckPlatz)}"/>
+              <TextBox x:Name="RueckKontakt" Grid.Row="2" Style="{StaticResource Feld}" TabIndex="2" Height="36" Margin="0,4,0,0" Tag="{Binding Path=(t:Texte.RueckKontakt)}" AutomationProperties.Name="{Binding Path=(t:Texte.RueckKontakt)}"/>
+              <TextBlock x:Name="RueckStatus" Grid.Row="3" Margin="4,8,4,8" Height="28" FontFamily="{StaticResource Klein}" FontSize="11" LineHeight="14" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+              <Button x:Name="RueckSenden" Grid.Row="4" Height="40" TabIndex="3" Content="{Binding Path=(t:Texte.Senden)}" Style="{StaticResource Violett}" FontFamily="{StaticResource KleinFett}" FontSize="16"/>
+            </Grid>
           </Grid>
         </Border>
       </Grid>

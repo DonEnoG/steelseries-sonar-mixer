@@ -148,7 +148,8 @@ namespace SonarMixer
 
         void Einstellungen(bool auf)
         {
-            einstellKnopf.IsChecked = auf; if (auf == (einstellungen.Visibility == Visibility.Visible)) return;
+            einstellKnopf.IsChecked = auf; if (!auf && rueckmeldung != null) Rueckmeldung(false);
+            if (auf == (einstellungen.Visibility == Visibility.Visible)) return;
             TastenWarten(false); Aufklappen(null); einstellungen.Visibility = auf ? Visibility.Visible : Visibility.Collapsed; wurzel.Focus(); if (!auf) return;
             dunkel.IsChecked = !Design.Hell; hell.IsChecked = Design.Hell; autostart.IsChecked = Autostart;
         }

@@ -9,22 +9,21 @@ A small volume mixer for [SteelSeries Sonar](https://steelseries.com/gg/sonar) t
 
 Sonar still does all the audio work. The mixer only operates it. It is an independent project and not made by SteelSeries.
 
-*Deutsche Beschreibung: [LIESMICH.md](LIESMICH.md)*
-
 ## What it does
 
 - Switches the output for all four Sonar channels (Game, Chat, Media, Aux) in one go.
-- Switches the microphone and your favorite mic presets.
+- Switches the microphone and your favorite mic presets. Each preset shows the same icon as in the SteelSeries app.
 - Has a master fader, a mic fader and two mute buttons, with a live level meter. The faders stay in sync with the ones in the SteelSeries app, in both directions.
 - Tells you when the selected device is unplugged, or when the channels are spread over different devices.
 - Shows the volume Windows has stored for the device. Click the number to type a new one.
 - Opens and closes with a click on its tray icon, with a keyboard shortcut of your choice, or when `SonarMixer.exe` is started again. So you can also put it on a mouse or keyboard button.
 - Comes in a dark and a light theme.
 - Speaks English, German, Spanish, French and Portuguese. It follows the language of Windows, and you can change it in the settings.
+- Has a page for ideas and problems: write to the developer straight from the settings.
 
-| Outputs | Mic presets | Settings |
-| :---: | :---: | :---: |
-| <img src="docs/outputs.png" width="240" alt="The list of output devices, unfolded"> | <img src="docs/presets.png" width="240" alt="The list of favorite mic presets, unfolded"> | <img src="docs/settings.png" width="240" alt="The settings: language, theme, keyboard shortcut, start with Windows, show the intro again"> |
+| Outputs | Mic presets | Settings | Idea or problem |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/outputs.png" width="185" alt="The list of output devices, unfolded"> | <img src="docs/presets.png" width="185" alt="The list of favorite mic presets, unfolded"> | <img src="docs/settings.png" width="185" alt="The settings: language, theme, keyboard shortcut, start with Windows, show the intro again, idea or problem"> | <img src="docs/feedback.png" width="185" alt="The page for ideas and problems: a text field, a field for a reply address and a Send button"> |
 
 ## Requirements
 
@@ -54,6 +53,8 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 
 The script uses the C# compiler from Visual Studio or the Build Tools if you have them, and otherwise the one that ships with Windows. There are no packages and no downloads. The result is a single `SonarMixer.exe` of about 1 MB.
 
+The address the *Idea or problem* page sends to is not part of this repository. A build of your own therefore shows that sending is not set up. To send messages somewhere yourself, put one https address (a Discord webhook, for example) into `src/feedback-address.txt` before you build.
+
 ## Using it
 
 | Action | Result |
@@ -78,6 +79,7 @@ The script uses the C# compiler from Visual Studio or the Build Tools if you hav
 | Keyboard shortcut | Opens and closes the mixer from anywhere. Click the row and press the keys. Nothing is set by default, so the mixer does not take keys away from other programs |
 | Start with Windows | Starts in the background, tray icon only |
 | Show the intro again | Plays the intro from the first start once more |
+| Idea or problem? Write to me | Opens a page where you can send the developer an idea, a wish or a problem |
 
 Every change applies at once. The settings are stored in `%LOCALAPPDATA%\SonarMixer\settings.txt`.
 
@@ -97,12 +99,13 @@ Every change applies at once. The settings are stored in `%LOCALAPPDATA%\SonarMi
 
 SteelSeries GG writes the address of its local service to `%ProgramData%\SteelSeries\GG\coreProps.json`. The mixer asks that service where Sonar is and then sends Sonar the same kind of commands its own mixer uses. Device names, device volume and the level meter come from the Windows audio interface (Core Audio).
 
-- Everything stays on your PC. The mixer only connects to the PC it runs on (`127.0.0.1`) and refuses any other address. The one exception is the **Start a project** button, which opens scalpello.de in your browser.
+- Your audio settings stay on your PC. To control Sonar, the mixer only connects to the PC it runs on (`127.0.0.1`) and refuses any other address.
+- There are two things that reach the internet, and both only happen when you press a button. **Start a project** opens scalpello.de in your browser. **Send** on the page *Idea or problem* sends the developer what you wrote there, what you put into the reply field, and the version and language of the mixer. Nothing else is sent, and nothing is sent in the background.
 - The level meter reads the peak value Windows already calculates. Nothing is recorded.
 - When you switch a device, the mixer also checks that Sonar's virtual devices are still the default in Windows. Driver updates sometimes change that. If so, it sets them back.
 - An open SteelSeries window does not notice changes made by other programs. To keep its faders in sync, the mixer moves Sonar's virtual device by 0.2 % and back, which makes Sonar report the new state. After a preset change it asks the SteelSeries app to load Sonar's state again.
-- On disk it only writes `settings.txt`, `device-order.txt` and `errors.log` in `%LOCALAPPDATA%\SonarMixer`. In the registry it only writes the autostart entry, and only if you turn it on.
-- The SteelSeries logo on the first page of the intro is read from the SteelSeries GG on your PC while the mixer runs. No file from SteelSeries is part of this project.
+- On disk it only writes `settings.txt`, `device-order.txt`, `preset-icons.txt` and `errors.log` in `%LOCALAPPDATA%\SonarMixer`. In the registry it only writes the autostart entry, and only if you turn it on.
+- The SteelSeries logo on the first page of the intro and the icons of the mic presets are read from the SteelSeries GG on your PC while the mixer runs. The preset icons are remembered in `preset-icons.txt` so the large SteelSeries file is only read again after an update. If they cannot be found, a preset shows its first letter instead. No file from SteelSeries is part of this project.
 
 ## What it costs
 
@@ -124,7 +127,7 @@ A few seconds after the mixer closes, no timer is running any more and it just w
 
 ## The source code
 
-Names and comments are in German. A small dictionary: *Ausgang* output, *Eingang* input, *Laut* volume, *Stumm* mute, *Regler* fader, *Pegel* level, *Spalte* column, *Kachel* tile, *Zeichen* icon, *Einstellungen* settings, *Willkommen* welcome.
+Names and comments are in German. A small dictionary: *Ausgang* output, *Eingang* input, *Laut* volume, *Stumm* mute, *Regler* fader, *Pegel* level, *Spalte* column, *Kachel* tile, *Zeichen* icon, *Bildchen* small picture, *Rückmeldung* feedback, *Einstellungen* settings, *Willkommen* welcome.
 
 | File | Content |
 | --- | --- |
@@ -137,6 +140,8 @@ Names and comments are in German. A small dictionary: *Ausgang* output, *Eingang
 | `src/Texte.cs` | All texts in five languages |
 | `src/Zeichen.cs` | The icons |
 | `src/Json.cs` | A small JSON reader, so the large .NET one does not have to be loaded |
+| `src/Bildchen.cs` | Reads the icons of the mic presets from the installed SteelSeries GG |
+| `src/Post.cs` | The page *Idea or problem* and sending its message |
 | `src/Probe.cs` | The `--measure` run |
 
 ## Who made this

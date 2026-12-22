@@ -125,10 +125,11 @@ namespace SonarMixer
     // Die Zeilen unter dem Kopf: gewaehlte Voreinstellung, gewaehltes Geraet. Ein Klick klappt die Liste auf.
     public sealed class Reihe : Schaltknopf
     {
-        public static readonly DependencyProperty TitelProperty = Dp.Neu<string, Reihe>("Titel", ""), KurzProperty = Dp.Neu<string, Reihe>("Kurz", ""), FarbeProperty = Dp.Neu<Brush, Reihe>("Farbe", Brushes.Transparent),
+        public static readonly DependencyProperty TitelProperty = Dp.Neu<string, Reihe>("Titel", ""), KurzProperty = Dp.Neu<string, Reihe>("Kurz", ""), BildProperty = Dp.Neu<Geometry, Reihe>("Bild", null), FarbeProperty = Dp.Neu<Brush, Reihe>("Farbe", Brushes.Transparent),
             KetteProperty = Dp.Neu<int, Reihe>("Kette", 0), FehltProperty = Dp.Neu<bool, Reihe>("Fehlt", false);
         public string Titel { get { return (string)GetValue(TitelProperty); } set { SetValue(TitelProperty, value); } }
-        public string Kurz { get { return (string)GetValue(KurzProperty); } set { SetValue(KurzProperty, value); } }       // der Buchstabe auf der Kachel
+        public string Kurz { get { return (string)GetValue(KurzProperty); } set { SetValue(KurzProperty, value); } }       // der Buchstabe auf der Kachel, wenn es kein Bildchen gibt
+        public Geometry Bild { get { return (Geometry)GetValue(BildProperty); } set { SetValue(BildProperty, value); } }       // das Bildchen auf der Kachel, dasselbe wie in SteelSeries
         public Brush Farbe { get { return (Brush)GetValue(FarbeProperty); } set { SetValue(FarbeProperty, value); } }
         public int Kette { get { return (int)GetValue(KetteProperty); } set { SetValue(KetteProperty, value); } }   // 0 keine, 1 alle Kanaele zusammen, 2 verschieden
         public bool Fehlt { get { return (bool)GetValue(FehltProperty); } set { SetValue(FehltProperty, value); } }
@@ -137,9 +138,10 @@ namespace SonarMixer
     // Ein Eintrag in einer aufgeklappten Liste.
     public sealed class Eintrag : RadioButton
     {
-        public static readonly DependencyProperty TitelProperty = Dp.Neu<string, Eintrag>("Titel", ""), KurzProperty = Dp.Neu<string, Eintrag>("Kurz", ""), FarbeProperty = Dp.Neu<Brush, Eintrag>("Farbe", Brushes.Transparent);
+        public static readonly DependencyProperty TitelProperty = Dp.Neu<string, Eintrag>("Titel", ""), KurzProperty = Dp.Neu<string, Eintrag>("Kurz", ""), BildProperty = Dp.Neu<Geometry, Eintrag>("Bild", null), FarbeProperty = Dp.Neu<Brush, Eintrag>("Farbe", Brushes.Transparent);
         public string Titel { get { return (string)GetValue(TitelProperty); } set { SetValue(TitelProperty, value); } }
-        public string Kurz { get { return (string)GetValue(KurzProperty); } set { SetValue(KurzProperty, value); } }       // der Buchstabe auf der Kachel
+        public string Kurz { get { return (string)GetValue(KurzProperty); } set { SetValue(KurzProperty, value); } }       // der Buchstabe auf der Kachel, wenn es kein Bildchen gibt
+        public Geometry Bild { get { return (Geometry)GetValue(BildProperty); } set { SetValue(BildProperty, value); } }       // das Bildchen auf der Kachel, dasselbe wie in SteelSeries
         public Brush Farbe { get { return (Brush)GetValue(FarbeProperty); } set { SetValue(FarbeProperty, value); } }
         public string Id = "";
         protected override AutomationPeer OnCreateAutomationPeer() { return new EintragPeer(this, OnClick); }
@@ -147,8 +149,8 @@ namespace SonarMixer
 
     public sealed class Stummknopf : Schaltknopf { }
 
-    // Die Kachel vor einer Voreinstellung: der erste Buchstabe ihres Namens auf einer Farbe, die sich aus dem Namen ergibt.
-    // Dieselbe Voreinstellung sieht deshalb immer gleich aus, ganz ohne mitgelieferte Bilder.
+    // Die Kachel vor einer Voreinstellung, wenn die Bildchen von SteelSeries auf diesem PC nicht zu finden sind (siehe Bildchen.cs):
+    // der erste Buchstabe ihres Namens auf einer Farbe, die sich aus dem Namen ergibt. Dieselbe Voreinstellung sieht deshalb immer gleich aus.
     static class Kachel
     {
         static readonly Brush[] Farben = { Farbe.Von("#3F6FD8"), Farbe.Von("#C4622D"), Farbe.Von("#1E8E7A"), Farbe.Von("#B5477F"), Farbe.Von("#7A55CC"), Farbe.Von("#2C86B8"), Farbe.Von("#8F7A22"), Farbe.Von("#C24B4F"), Farbe.Von("#4E8A3C") };
@@ -207,7 +209,7 @@ namespace SonarMixer
             hinweisTitel = F<TextBlock>("HinweisTitel"); hinweisText = F<TextBlock>("HinweisText"); meldung = F<TextBlock>("Meldung");
             aus = SpalteBauen("Aus", false); ein = SpalteBauen("Ein", true);
             klangWahl = F<Reihe>("KlangWahl"); klangListe = F<StackPanel>("KlangListe"); Klappbar(klangWahl, "KlangKlappe", klangListe);
-            EinstellungenBauen();
+            EinstellungenBauen(); RueckmeldungBauen();
 
             w.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((o, e) =>
             {
@@ -237,7 +239,7 @@ namespace SonarMixer
         {
             if (wartetAufTasten) { TasteAufnehmen(e); return; }
             if (e.OriginalSource is TextBox) return;
-            if (e.Key == Key.Escape) { e.Handled = true; if (Offene != null) Aufklappen(null); else if (einstellungen.IsVisible) Einstellungen(false); else Verstecken(); }
+            if (e.Key == Key.Escape) { e.Handled = true; if (Offene != null) Aufklappen(null); else if (rueckmeldung.IsVisible) Rueckmeldung(false); else if (einstellungen.IsVisible) Einstellungen(false); else Verstecken(); }
             else if (wurzel.IsFocused && !einstellungen.IsVisible && (e.Key == Key.Up || e.Key == Key.Down)) { e.Handled = true; aus.Laut.Value += e.Key == Key.Up ? 2 : -2; }   // direkt nach dem Oeffnen: Pfeiltasten = lauter, leiser
         }
 
@@ -486,15 +488,15 @@ namespace SonarMixer
 
             // Voreinstellungen: nur die Favoriten, neueste zuerst, so wie Sonar selbst sie zeigt
             var favoriten = s.Profile.Where(p => p.Favorit).OrderByDescending(p => p.Platz).ToList();
-            if (Neu(ref sigKlang, string.Join("\n", favoriten.Select(p => p.Id + p.Name)) + "|"))
+            if (Neu(ref sigKlang, string.Join("\n", favoriten.Select(p => p.Id + p.Name + p.Bild)) + "|"))
             {
                 klangListe.Children.Clear();
-                foreach (var p in favoriten) { var z = new Eintrag { Style = (Style)w.FindResource("ProfilEintrag"), Id = p.Id, Titel = p.Name, Kurz = Kachel.Kurz(p.Name), Farbe = Kachel.Fuer(p.Name) }; AutomationProperties.SetName(z, p.Name); z.Click += (o, e) => ProfilWaehlen(z); klangListe.Children.Add(z); }
+                foreach (var p in favoriten) { var k = Profilbilder.Fuer(p); var z = new Eintrag { Style = (Style)w.FindResource("ProfilEintrag"), Id = p.Id, Titel = p.Name, Bild = k.Bild, Kurz = k.Kurz, Farbe = k.Farbe }; AutomationProperties.SetName(z, p.Name); z.Click += (o, e) => ProfilWaehlen(z); klangListe.Children.Add(z); }
                 if (favoriten.Count == 0) klangListe.Children.Add(new TextBlock { Text = Texte.KeineFavoriten, Margin = new Thickness(5, 6, 0, 6), FontFamily = (FontFamily)w.FindResource("Leicht"), FontSize = 12, Foreground = (Brush)w.FindResource("fLeise") });
             }
             foreach (var z in klangListe.Children.OfType<Eintrag>()) z.IsChecked = z.Id == s.ProfilId;
             var pr = s.Profile.FirstOrDefault(p => p.Id == s.ProfilId);
-            klangWahl.Kurz = pr == null ? Kachel.Strich : Kachel.Kurz(pr.Name); klangWahl.Farbe = pr == null ? Kachel.Leer : Kachel.Fuer(pr.Name);
+            var gewaehlt = Profilbilder.Fuer(pr); klangWahl.Bild = gewaehlt.Bild; klangWahl.Kurz = gewaehlt.Kurz; klangWahl.Farbe = gewaehlt.Farbe;
             Beschriften(klangWahl, pr == null ? Texte.KeineVoreinstellung : pr.Name, Texte.VoreinstellungMikro);
 
             if (offen) { var wege = AusWege; for (int i = 0; i < messAus.Length; i++) messAus[i].Auf(i < wege.Count ? wege[i] : ""); messEin.Auf(sonarMikro); }
@@ -571,7 +573,7 @@ namespace SonarMixer
         void ProfilWaehlen(Eintrag z)
         {
             Aufklappen(null); if (stand != null && z.Id == stand.ProfilId) return;
-            string id = z.Id; klangWahl.Kurz = z.Kurz; klangWahl.Farbe = z.Farbe; Beschriften(klangWahl, z.Titel, Texte.VoreinstellungMikro);
+            string id = z.Id; klangWahl.Bild = z.Bild; klangWahl.Kurz = z.Kurz; klangWahl.Farbe = z.Farbe; Beschriften(klangWahl, z.Titel, Texte.VoreinstellungMikro);
             Schreiben(Texte.ProfilFehler, () => Sonar.ProfilWaehlen(id));
         }
 
@@ -767,11 +769,11 @@ namespace SonarMixer
         [DllImport("user32.dll")] internal static extern bool AllowSetForegroundWindow(int pid);
         static void Signal(string name) { EventWaitHandle e; if (EventWaitHandle.TryOpenExisting(name, out e)) using (e) e.Set(); }
 
-        // Schreibt Bilder in einen Ordner: das Fenster, mit jeder Liste offen und in den Sonderfaellen, die Seiten vom Startbildschirm und die Einstellungen. Liest nur, stellt nichts um.
+        // Schreibt Bilder in einen Ordner: das Fenster, mit jeder Liste offen und in den Sonderfaellen, die Seiten vom Startbildschirm, die Einstellungen und die Seite "Idee oder Problem". Liest nur, stellt nichts um und sendet nichts.
         [MethodImpl(MethodImplOptions.NoInlining)]
         static int Bilder(string ordner, bool demo, bool hell, double mal)
         {
-            new Application(); Design.Anwenden(hell); Directory.CreateDirectory(ordner); Func<string, string> n = x => Path.Combine(ordner, x + ".png"); Steuerung f;
+            new Application(); Design.Anwenden(hell); Directory.CreateDirectory(ordner); if (demo) Profilbilder.Laden(); Post.Vorfuehren = demo; Func<string, string> n = x => Path.Combine(ordner, x + ".png"); Steuerung f;
             Func<Stand> lies = () => demo ? Demo() : Sonar.Lesen(); double ton = demo ? .62 : -1;
             Action<Stand, string, string, double, double> zeig = (s, name, auf, probe, pegel) => { f = new Steuerung(); f.Anwenden(s); f.Bild(n(name), auf, probe, mal, pegel); };
             zeig(lies(), "1-main", "", -1, ton); zeig(lies(), "2-outputs", "aus", -1, -1); zeig(lies(), "3-inputs", "ein", -1, -1); zeig(lies(), "4-presets", "klang", -1, -1);
@@ -780,6 +782,7 @@ namespace SonarMixer
             f = new Steuerung(); f.HinweisZeigen(Grund.Aus); f.Bild(n("7-not-running"), "", -1, mal); f = new Steuerung(); f.HinweisZeigen(Grund.Startet); f.Bild(n("8-starting"), "", -1, mal);
             for (int i = 0; i < 5; i++) f.WillkommenBild(n(i < 4 ? "9-welcome-" + (i + 1) : "9-welcome-confetti"), Math.Min(i, 3), mal, demo, i == 4);
             f = new Steuerung(); f.Anwenden(lies()); f.EinstellungenBild(n("10-settings"), "", mal); f.EinstellungenBild(n("11-language"), "sprache", mal); f.MenueBild(n("12-menu"), mal);
+            f = new Steuerung(); f.Anwenden(lies()); f.RueckmeldungBild(n("13-feedback"), mal, demo ? Texte.RueckBeispiel : ""); f = new Steuerung(); f.Anwenden(lies()); f.RueckmeldungBild(n("14-feedback-empty"), mal, "");
             return 0;
         }
 
@@ -795,7 +798,8 @@ namespace SonarMixer
             s.Eingaenge.Add(new Geraet { Id = "e2", Name = Texte.ArtMikrofon, Detail = "Webcam" });
             foreach (var k in Sonar.Kanaele) s.Wege[k] = "a1"; s.Wege["mic"] = "e1";
             string[] namen = { "Stream", Texte.T("Meeting", "Besprechung", "Reunión", "Réunion", "Reunião"), "Podcast", Texte.T("Night", "Nacht", "Noche", "Nuit", "Noite") };
-            for (int i = 0; i < namen.Length; i++) s.Profile.Add(new Profil { Id = "p" + i, Name = namen[i], Favorit = true, Platz = namen.Length - i });
+            string[] bilder = { "14.svg", "30.svg", "22.svg", "sonar.svg" };          // so, wie jemand sie sich in Sonar fuer eigene Voreinstellungen aussuchen wuerde. Die letzte hat das Zeichen von Sonar
+            for (int i = 0; i < namen.Length; i++) s.Profile.Add(new Profil { Id = "p" + i, Name = namen[i], Bild = bilder[i], Favorit = true, Platz = namen.Length - i });
             return s;
         }
     }

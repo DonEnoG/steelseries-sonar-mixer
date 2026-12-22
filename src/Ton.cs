@@ -34,7 +34,7 @@ namespace SonarMixer
         public string Voll { get { return Detail == "" ? Name : Name + " (" + Detail + ")"; } }
     }
 
-    public sealed class Profil { public string Id = "", Name = ""; public bool Favorit; public int Platz; }
+    public sealed class Profil { public string Id = "", Name = "", Bild = ""; public bool Favorit; public int Platz; }       // Bild: der Name des Bildchens in Sonar, etwa "12.svg"
 
     public sealed class Lautstand
     {
@@ -158,13 +158,34 @@ namespace SonarMixer
             foreach (var o in Feld(Json(Mit("GET", "presets/chatCapture"))).Select(Obj))
                 s.Profile.Add(new Profil { Id = Text(o, "id"), Name = Text(o, "name"), Favorit = Ja(o, "isFavorite"), Platz = (int)Zahl(o, "favoritePosition") });
             foreach (var o in Feld(Json(Mit("GET", "configs/selected"))).Select(Obj))
-                if (Text(o, "virtualAudioDevice") == "chatCapture") s.ProfilId = Text(o, "id");
+                if (Text(o, "virtualAudioDevice") == "chatCapture") { s.ProfilId = Text(o, "id"); bilder[s.ProfilId] = Text(o, "image"); }
+            BilderErgaenzen(s.Profile);
             s.Ausgaenge = WinTon.Geraete(0, Kanaele.Select(k => s.Wege.ContainsKey(k) ? s.Wege[k] : ""));
             s.Eingaenge = WinTon.Geraete(1, new[] { s.Wege.ContainsKey("mic") ? s.Wege["mic"] : "" });
             foreach (var g in s.Ausgaenge.Concat(s.Eingaenge)) if (g.Aktiv && s.Wege.Values.Contains(g.Id, StringComparer.OrdinalIgnoreCase)) g.Laut = WinTon.Laut(g.Id);
             return s;
         }
 
+
+        // Welches Bildchen zu welcher Voreinstellung gehoert, steht nur in der grossen Liste (1,4 MB). Die wird deshalb nur geholt, wenn ein Favorit neu ist,
+        // und gar nicht, wenn die Bildchen von SteelSeries auf diesem PC nicht zu finden sind.
+        // Die Bildchen sind nur Schmuck: Klappt das Holen nicht, laeuft alles andere normal weiter, und der naechste Versuch kommt fruehestens nach einer Minute.
+        static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> bilder = new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
+        static DateTime bilderWieder = DateTime.MinValue;
+        static void BilderErgaenzen(List<Profil> l)
+        {
+            Profilbilder.Laden();
+            if (Profilbilder.Vorhanden && l.Any(p => p.Favorit && !bilder.ContainsKey(p.Id)) && DateTime.UtcNow >= bilderWieder)
+            {
+                try
+                {
+                    foreach (var o in Feld(Json(Mit("GET", "configs"))).Select(Obj)) if (Text(o, "virtualAudioDevice") == "chatCapture") bilder[Text(o, "id")] = Text(o, "image");
+                    foreach (var p in l) bilder.TryAdd(p.Id, "");
+                }
+                catch (Exception e) { bilderWieder = DateTime.UtcNow.AddMinutes(1); Steuerung.Protokoll(e); }
+            }
+            foreach (var p in l) { string b; p.Bild = bilder.TryGetValue(p.Id, out b) ? b : ""; }
+        }
 
         // Ein Ausgang fuer alles: Game, Chat, Medien und Aux zusammen. Prueft nach und bessert einzeln nach.
         public static void Ausgang(string id)

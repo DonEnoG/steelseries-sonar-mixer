@@ -1,3 +1,6 @@
 # build results
 /SonarMixer.exe
 /obj/
+
+# where feedback messages go: stays on the maintainer's PC, see build.ps1
+/src/feedback-address.txt

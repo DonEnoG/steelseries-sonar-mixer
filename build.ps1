@@ -43,8 +43,13 @@ $refs  = @('mscorlib', 'System', 'System.Core', 'System.Xml', 'System.Xaml') | F
 $refs += @('PresentationCore', 'PresentationFramework', 'WindowsBase', 'UIAutomationTypes', 'UIAutomationProvider') | ForEach-Object { "/reference:$fw\WPF\$_.dll" }
 $code = Get-ChildItem $src -Filter '*.cs' | Sort-Object Name | ForEach-Object { $_.FullName }
 
+# Where the messages from the "Idea or problem?" page go. The address is not part of the repository: put it into src\feedback-address.txt (one https address).
+# Without that file the page says that sending is not set up in this build.
+$post = Join-Path $src 'feedback-address.txt'
+$extra = @(); if (Test-Path $post) { $extra += "/resource:$post,feedback-address.txt" }
+
 & $csc /nologo /noconfig /nostdlib+ /target:winexe /platform:x64 /optimize+ /debug- /langversion:5 /codepage:65001 /warn:4 "/out:$out" `
   "/win32manifest:$src\app.manifest" "/win32icon:$src\programm.ico" `
-  "/resource:$res,SonarMixer.g.resources" "/resource:$src\Fenster.xaml,Fenster.xaml" "/resource:$src\Willkommen.xaml,Willkommen.xaml" "/resource:$src\symbol.ico,symbol.ico" "/resource:$src\symbol-hell.ico,symbol-hell.ico" "/resource:$src\foto.jpg,foto.jpg" $refs $code
+  "/resource:$res,SonarMixer.g.resources" "/resource:$src\Fenster.xaml,Fenster.xaml" "/resource:$src\Willkommen.xaml,Willkommen.xaml" "/resource:$src\symbol.ico,symbol.ico" "/resource:$src\symbol-hell.ico,symbol-hell.ico" "/resource:$src\foto.jpg,foto.jpg" $extra $refs $code
 if ($LASTEXITCODE -ne 0) { Write-Host "Build failed, compiler exit code $LASTEXITCODE."; exit 1 }
 'Built {0} ({1:N0} KB) with {2}' -f $out, ((Get-Item $out).Length / 1KB), $csc
