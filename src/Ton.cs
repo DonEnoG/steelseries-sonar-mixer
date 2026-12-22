@@ -1,4 +1,4 @@
-// Tonpult: alles, was mit Ton zu tun hat. Windows-Geraete lesen, SteelSeries Sonar lesen und umstellen.
+// Mixer for SteelSeries Sonar: alles, was mit Ton zu tun hat. Windows-Geraete lesen, SteelSeries Sonar lesen und umstellen.
 // Spricht nur mit diesem PC (127.0.0.1), nie mit dem Internet.
 using System;
 using System.Collections.Generic;
@@ -13,7 +13,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Tonpult
+namespace SonarMixer
 {
     // ---------------------------------------------------------------- Daten
 

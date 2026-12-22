@@ -1,4 +1,4 @@
-// Tonpult: ein Klick auf das Symbol unten rechts, ein kleines Fenster, ein Ausgang, ein Eingang.
+// Mixer for SteelSeries Sonar: ein Klick auf das Symbol unten rechts, ein kleines Fenster, ein Ausgang, ein Eingang.
 // SteelSeries Sonar macht im Hintergrund die Arbeit, dieses Programm bedient es nur.
 using System;
 using System.Collections.Generic;
@@ -14,6 +14,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -25,14 +27,14 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Tonpult")]
-[assembly: AssemblyProduct("Tonpult")]
-[assembly: AssemblyDescription("Small tray mixer for SteelSeries Sonar")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyTitle("Mixer for SteelSeries Sonar")]
+[assembly: AssemblyProduct("Mixer for SteelSeries Sonar")]
+[assembly: AssemblyDescription("Unofficial tray mixer for SteelSeries Sonar")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
-namespace Tonpult
+namespace SonarMixer
 {
     // ---------------------------------------------------------------- Bausteine des Fensters
 
@@ -53,8 +55,7 @@ namespace Tonpult
         public bool Zieht { get; private set; }
         bool still, stumm; double pegel, griff; int pegelHoehe;
 
-        static readonly Brush Bahn = Farbe.Von("#232B32"), Hell = Farbe.Von("#F2F4F9"), Strich = Farbe.Von("#4B60DF"), Schatten = Farbe.Von("#10000000"),
-            Gruen = Farbe.Von("#02DDBC"), Gelb = Farbe.Von("#FAA630"), Rot = Farbe.Von("#FF5359"), BlaseGrund = Farbe.Von("#161A1F"), BlaseText = Farbe.Von("#BDC6E1");
+        Brush Ton(string name) { return (Brush)FindResource(name); }
         static readonly Typeface Zahl = new Typeface(new FontFamily("pack://application:,,,/schrift/#TonZahl"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
 
         public Regler() { Template = null; Minimum = 0; Maximum = 100; Value = 100; SmallChange = 2; LargeChange = 10; Cursor = Cursors.Hand; }
@@ -65,22 +66,22 @@ namespace Tonpult
         {
             double h = ActualHeight, x = Math.Ceiling(ActualWidth / 2) - 3, y = Oben;
             d.DrawRectangle(Brushes.Transparent, null, new Rect(0, -10, ActualWidth, h + 10));
-            d.DrawRoundedRectangle(Bahn, null, new Rect(x, 0, 6, h), 2, 2);
+            d.DrawRoundedRectangle(Ton("fBahn"), null, new Rect(x, 0, 6, h), 2, 2);
             if (pegel > 0 && !stumm)
             {
                 double p = Math.Round(h * pegel);
                 d.PushClip(new RectangleGeometry(new Rect(x, h - p, 6, p), 2, 2));
-                d.DrawRectangle(Gruen, null, new Rect(x, h * .318, 6, h * .682));       // gruen bis -6 dB
-                d.DrawRectangle(Gelb, null, new Rect(x, h * .171, 6, h * .147));        // gelb bis -3 dB, darueber rot
-                d.DrawRectangle(Rot, null, new Rect(x, 0, 6, h * .171));
+                d.DrawRectangle(Ton("fPegel1"), null, new Rect(x, h * .318, 6, h * .682));       // gruen bis -6 dB
+                d.DrawRectangle(Ton("fPegel2"), null, new Rect(x, h * .171, 6, h * .147));        // gelb bis -3 dB, darueber rot
+                d.DrawRectangle(Ton("fPegel3"), null, new Rect(x, 0, 6, h * .171));
                 d.Pop();
             }
-            for (int i = 2; i > -2; i--) d.DrawRoundedRectangle(Schatten, null, new Rect(x - 5 - i, y + 4 - i, 16 + 2 * i, 22 + 2 * i), 3, 3);
-            d.DrawRoundedRectangle(Hell, null, new Rect(x - 5, y, 16, 22), 2, 2);
-            d.DrawRoundedRectangle(Strich, null, new Rect(x - 2, y + 10, 10, 2), 1, 1);
+            var schatten = Ton("fSchatten"); for (int i = 2; i > -2; i--) d.DrawRoundedRectangle(schatten, null, new Rect(x - 5 - i, y + 4 - i, 16 + 2 * i, 22 + 2 * i), 3, 3);
+            d.DrawRoundedRectangle(Ton("fRegler"), null, new Rect(x - 5, y, 16, 22), 2, 2);
+            d.DrawRoundedRectangle(Ton("fReglerStrich"), null, new Rect(x - 2, y + 10, 10, 2), 1, 1);
             if (!Zieht) return;
-            var t = new FormattedText(Value.ToString("0") + "%", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Zahl, 12, BlaseText, null, TextFormattingMode.Ideal, VisualTreeHelper.GetDpi(this).PixelsPerDip);
-            d.DrawRoundedRectangle(BlaseGrund, null, new Rect(x + 3 - 23, y - 22, 46, 20), 4, 4);
+            var t = new FormattedText(Value.ToString("0") + "%", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Zahl, 12, Ton("fTippText"), null, TextFormattingMode.Ideal, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            d.DrawRoundedRectangle(Ton("fTipp"), null, new Rect(x + 3 - 23, y - 22, 46, 20), 4, 4);
             d.DrawText(t, new Point(x + 3 - t.Width / 2, y - 22 + (20 - t.Height) / 2));
         }
 
@@ -108,8 +109,21 @@ namespace Tonpult
         internal void Probe(double v) { Zieht = true; Pegel(v); InvalidateVisual(); }              // nur fuer die Pruefbilder
     }
 
+    // Vorleseprogramme und die Sprachsteuerung druecken Knoepfe ueber Windows. WPF setzt dabei nur das Haekchen, ohne dass ein Klick ankommt. Hier ist es dasselbe wie ein Klick mit der Maus.
+    sealed class KnopfPeer : ToggleButtonAutomationPeer, IToggleProvider
+    {
+        readonly Action klick; public KnopfPeer(ToggleButton b, Action k) : base(b) { klick = k; }
+        void IToggleProvider.Toggle() { if (IsEnabled()) Owner.Dispatcher.BeginInvoke(DispatcherPriority.Input, klick); }
+    }
+    sealed class EintragPeer : RadioButtonAutomationPeer, ISelectionItemProvider
+    {
+        readonly Action klick; public EintragPeer(RadioButton b, Action k) : base(b) { klick = k; }
+        void ISelectionItemProvider.Select() { if (IsEnabled()) Owner.Dispatcher.BeginInvoke(DispatcherPriority.Input, klick); }
+    }
+    public class Schaltknopf : ToggleButton { protected override AutomationPeer OnCreateAutomationPeer() { return new KnopfPeer(this, OnClick); } }
+
     // Die Zeilen unter dem Kopf: gewaehlte Voreinstellung, gewaehltes Geraet. Ein Klick klappt die Liste auf.
-    public sealed class Reihe : ToggleButton
+    public sealed class Reihe : Schaltknopf
     {
         public static readonly DependencyProperty TitelProperty = Dp.Neu<string, Reihe>("Titel", ""), KurzProperty = Dp.Neu<string, Reihe>("Kurz", ""), FarbeProperty = Dp.Neu<Brush, Reihe>("Farbe", Brushes.Transparent),
             KetteProperty = Dp.Neu<int, Reihe>("Kette", 0), FehltProperty = Dp.Neu<bool, Reihe>("Fehlt", false);
@@ -128,9 +142,10 @@ namespace Tonpult
         public string Kurz { get { return (string)GetValue(KurzProperty); } set { SetValue(KurzProperty, value); } }       // der Buchstabe auf der Kachel
         public Brush Farbe { get { return (Brush)GetValue(FarbeProperty); } set { SetValue(FarbeProperty, value); } }
         public string Id = "";
+        protected override AutomationPeer OnCreateAutomationPeer() { return new EintragPeer(this, OnClick); }
     }
 
-    public sealed class Stummknopf : ToggleButton { }
+    public sealed class Stummknopf : Schaltknopf { }
 
     // Die Kachel vor einer Voreinstellung: der erste Buchstabe ihres Namens auf einer Farbe, die sich aus dem Namen ergibt.
     // Dieselbe Voreinstellung sieht deshalb immer gleich aus, ganz ohne mitgelieferte Bilder.
@@ -171,7 +186,7 @@ namespace Tonpult
         readonly Window w; readonly FrameworkElement wurzel, hinweis, inhalt, rahmen, meldungRahmen; readonly TranslateTransform schub;
         readonly TextBlock hinweisTitel, hinweisText, meldung;
         readonly Spalte aus, ein; readonly Reihe klangWahl; readonly StackPanel klangListe;
-        readonly Dictionary<Reihe, FrameworkElement> klappen = new Dictionary<Reihe, FrameworkElement>();
+        readonly Dictionary<Reihe, FrameworkElement> klappen = new Dictionary<Reihe, FrameworkElement>(); readonly Dictionary<Reihe, Panel> listen = new Dictionary<Reihe, Panel>();
 
         readonly DispatcherTimer takt = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) }, lautTakt = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(125) };
         readonly DispatcherTimer pegelTakt = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
@@ -181,26 +196,31 @@ namespace Tonpult
         readonly SemaphoreSlim nacheinander = new SemaphoreSlim(1, 1);
 
         bool offen, liest, lautLiest, nochmal, klickWarOffen, sortiert; int zuletztZu = Environment.TickCount - 60000, sendet, aenderung, ohneFokus, versuche, halb, bewegt = Environment.TickCount - 60000;
-        string sonarMikro = "", sigKlang = ""; Stand stand; List<string> ordnung = OrdnungLesen();
+        string sonarMikro = "", sigKlang = ""; Stand stand; Grund grund; List<string> ordnung = OrdnungLesen();
 
         T F<T>(string name) where T : class { var o = w.FindName(name) as T; if (o == null) throw new InvalidOperationException("Fehlt im Fenster: " + name); return o; }
 
         public Steuerung()
         {
-            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Fenster.xaml")) w = (Window)XamlReader.Load(s);
+            Design.Bereit(); using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Fenster.xaml")) w = (Window)XamlReader.Load(s);
             wurzel = F<FrameworkElement>("Wurzel"); hinweis = F<FrameworkElement>("Hinweis"); inhalt = F<FrameworkElement>("Inhalt"); rahmen = F<FrameworkElement>("Rahmen"); meldungRahmen = F<FrameworkElement>("MeldungRahmen"); schub = F<TranslateTransform>("Schub");
             hinweisTitel = F<TextBlock>("HinweisTitel"); hinweisText = F<TextBlock>("HinweisText"); meldung = F<TextBlock>("Meldung");
             aus = SpalteBauen("Aus", false); ein = SpalteBauen("Ein", true);
-            klangWahl = F<Reihe>("KlangWahl"); klangListe = F<StackPanel>("KlangListe"); Klappbar(klangWahl, "KlangKlappe");
+            klangWahl = F<Reihe>("KlangWahl"); klangListe = F<StackPanel>("KlangListe"); Klappbar(klangWahl, "KlangKlappe", klangListe);
+            EinstellungenBauen();
 
-            w.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((o, e) => { var b = e.OriginalSource as FrameworkElement; if (b != null && b.Tag as string == "SteelSeries") SteelSeriesOeffnen(); }));
+            w.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((o, e) =>
+            {
+                var b = e.OriginalSource as FrameworkElement; var tag = b == null ? null : b.Tag as string;
+                if (tag == "SteelSeries") SteelSeriesOeffnen(); else if (tag == "Scalpello") ScalpelloOeffnen();
+            }));
             // Jede halbe Sekunde: ein Fenster ohne Fokus schliessen. Jede Sekunde: den ganzen Stand neu lesen (frueher zwei Mal pro Sekunde, das war die Haelfte der Last).
             // Eigene Aenderungen warten darauf nicht, die lesen sofort neu (Schreiben). Die Lautstaerke laeuft ohnehin ueber den schnellen Takt.
             takt.Tick += (o, e) => { ohneFokus = w.IsActive || rahmen.IsMouseOver ? 0 : ohneFokus + 1; if (ohneFokus > 6) Verstecken(); else if (!Zieht && (++halb & 1) == 0) Auffrischen(); }; lautTakt.Tick += (o, e) => LautAuffrischen(); pegelTakt.Tick += (o, e) => PegelLesen(); meldungWeg.Tick += (o, e) => MeldungWeg();
             wieder.Tick += (o, e) => { if (stand != null || ++versuche > 60) wieder.Stop(); else if (!offen) Auffrischen(); };
             w.Deactivated += (o, e) => { if (offen) { zuletztZu = Environment.TickCount; Verstecken(); } };
             w.PreviewMouseDown += (o, e) => { var r = Offene; if (r != null && !r.IsMouseOver && !klappen[r].IsMouseOver) Aufklappen(null); };
-            w.PreviewKeyDown += Taste;
+            w.PreviewKeyDown += Taste; w.PreviewKeyUp += (o, e) => { if (wartetAufTasten && kuerzelText.Text != Texte.SchonBelegt) KuerzelZeigen(Keyboard.Modifiers == 0 ? null : Kuerzel.Name(Keyboard.Modifiers, Key.None)); };
             w.Closing += (o, e) => { e.Cancel = !beendet; if (!beendet) Verstecken(); };
         }
 
@@ -210,39 +230,41 @@ namespace Tonpult
             p.Pumpe = new Pumpe(v => Sonar.Laut(mikro, v / 100), e => Melden(Texte.LautFehler, e), () => aenderung++);
             p.Laut.Gezogen += v => LautGeaendert(p, v); p.Stumm.Click += (o, e) => StummSetzen(p, p.Stumm.IsChecked == true);
             F<FrameworkElement>(n + "Flaeche").PreviewMouseWheel += (o, e) => p.Laut.Rad(e);
-            AutomationProperties.SetName(p.Laut, mikro ? Texte.LautMikro : Texte.LautMaster); AutomationProperties.SetName(p.Zahl, mikro ? Texte.ZahlMikro : Texte.ZahlGeraet);
-            Klappbar(p.Wahl, n + "Klappe"); Sortierbar(p); ZahlFeld(p); return p;
+            Klappbar(p.Wahl, n + "Klappe", p.Liste); Sortierbar(p); ZahlFeld(p); return p;
         }
 
         void Taste(object o, KeyEventArgs e)
         {
+            if (wartetAufTasten) { TasteAufnehmen(e); return; }
             if (e.OriginalSource is TextBox) return;
-            if (e.Key == Key.Escape) { e.Handled = true; if (Offene != null) Aufklappen(null); else Verstecken(); }
-            else if (wurzel.IsFocused && (e.Key == Key.Up || e.Key == Key.Down)) { e.Handled = true; aus.Laut.Value += e.Key == Key.Up ? 2 : -2; }   // direkt nach dem Oeffnen: Pfeiltasten = lauter, leiser
+            if (e.Key == Key.Escape) { e.Handled = true; if (Offene != null) Aufklappen(null); else if (einstellungen.IsVisible) Einstellungen(false); else Verstecken(); }
+            else if (wurzel.IsFocused && !einstellungen.IsVisible && (e.Key == Key.Up || e.Key == Key.Down)) { e.Handled = true; aus.Laut.Value += e.Key == Key.Up ? 2 : -2; }   // direkt nach dem Oeffnen: Pfeiltasten = lauter, leiser
         }
 
         // ---- Start, Symbol unten rechts
 
-        HwndSource symbolFenster; IntPtr symbolBild; int symbolNr; uint leisteNeu; bool beendet, symbolDa; ContextMenu menue; MenuItem autoPunkt; int letzterKlick = Environment.TickCount - 60000, letzterTipp = Environment.TickCount - 60000;
+        HwndSource symbolFenster; IntPtr symbolBild; int symbolNr; uint leisteNeu; bool beendet, symbolDa; ContextMenu menue; int letzterKlick = Environment.TickCount - 60000, letzterTipp = Environment.TickCount - 60000;
         readonly DispatcherTimer symbolNochmal = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         const int WM_SYMBOL = 0x8001;
 
         public void Start(bool gleichZeigen)
         {
-            var p = new HwndSourceParameters("Tonpult Symbol") { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = 0x80, Width = 0, Height = 0 };
+            var p = new HwndSourceParameters("SonarMixer Symbol") { WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = 0x80, Width = 0, Height = 0 };
             symbolFenster = new HwndSource(p); symbolFenster.AddHook(Haken);
             leisteNeu = RegisterWindowMessage("TaskbarCreated");
-            symbolNochmal.Tick += (o, e) => SymbolSetzen(); SymbolSetzen();
+            symbolNochmal.Tick += (o, e) => SymbolSetzen(); SymbolSetzen(); Kuerzel.Bereit(symbolFenster.Handle);
 
             // Einmal unsichtbar aufbauen, damit der erste Klick genauso schnell ist wie jeder andere.
             var h = new WindowInteropHelper(w); h.EnsureHandle();
             SetWindowLongPtr(h.Handle, -20, (IntPtr)((long)GetWindowLongPtr(h.Handle, -20) | 0x80));   // nicht in Alt+Tab zeigen
             wurzel.Opacity = 0; w.ShowActivated = false; w.Left = -20000; w.Top = -20000; w.Show(); w.Hide(); w.ShowActivated = true;
 
-            Warten(@"Local\Tonpult.Zeigen", Zeigen); Warten(@"Local\Tonpult.Umschalten", VonAussen); Warten(@"Local\Tonpult.Ende", Beenden);
+            Warten(@"Local\SonarMixer.Zeigen", Zeigen); Warten(@"Local\SonarMixer.Umschalten", VonAussen); Warten(@"Local\SonarMixer.Ende", Beenden);
             Auffrischen();
             if (gleichZeigen) Zeigen(); else Speicher();
         }
+        Willkommen willkommen;
+        void WillkommenZeigen() { willkommen = new Willkommen(w.Resources, false, () => { willkommen = null; if (!beendet) Zeigen(); }); willkommen.Zeigen(); }   // danach geht der Mixer auf
 
         void Warten(string name, Action tat)
         {
@@ -252,7 +274,7 @@ namespace Tonpult
 
         void SymbolSetzen()
         {
-            if (symbolBild == IntPtr.Zero) symbolBild = SymbolLaden(GetSystemMetrics(49));
+            if (symbolBild == IntPtr.Zero || symbolHell != LeisteHell) { if (symbolBild != IntPtr.Zero) DestroyIcon(symbolBild); symbolHell = LeisteHell; symbolBild = SymbolLaden(GetSystemMetrics(49), symbolHell); }
             var d = SymbolDaten(1 | 2 | 4 | 0x80);
             symbolDa = Shell_NotifyIcon(symbolDa ? 1 : 0, ref d) || Shell_NotifyIcon(1, ref d);
             if (symbolDa) { tippAlt = d.szTip; symbolNochmal.Stop(); d.uVersion = 4; Shell_NotifyIcon(4, ref d); } else symbolNochmal.Start();   // direkt nach dem Anmelden ist die Taskleiste manchmal noch nicht so weit
@@ -265,7 +287,7 @@ namespace Tonpult
 
         string Tipp()
         {
-            if (stand == null) return "Tonpult";
+            if (stand == null) return Texte.Name;
             var ids = Sonar.Kanaele.Select(k => Weg(k)).Distinct().ToList();
             var a = stand.Ausgaenge.FirstOrDefault(g => g.Id == ids[0]);
             string t = Texte.TippAusgang + (ids.Count > 1 ? Texte.TippVerschieden : a == null ? Texte.TippKeiner : a.Name) + (stand.Ton.MasterStumm ? Texte.TippStumm : "");
@@ -278,9 +300,12 @@ namespace Tonpult
         string tippAlt;
         void TippSetzen() { if (!symbolDa) return; var d = SymbolDaten(4 | 0x80); if (d.szTip == tippAlt) return; if (Shell_NotifyIcon(1, ref d)) tippAlt = d.szTip; }
 
-        static IntPtr SymbolLaden(int groesse)
+        // Ist die Taskleiste hell, bekommt das Symbol dunkle Striche, sonst sieht man sie nicht.
+        bool symbolHell; static bool LeisteHell { get { using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")) return k != null && k.GetValue("SystemUsesLightTheme") as int? == 1; } }
+
+        static IntPtr SymbolLaden(int groesse, bool hell)
         {
-            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("symbol.ico"))
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(hell ? "symbol-hell.ico" : "symbol.ico"))
             using (var m = new MemoryStream())
             {
                 s.CopyTo(m); var b = m.ToArray(); int n = BitConverter.ToUInt16(b, 4), best = 0, breite = 0;
@@ -305,6 +330,8 @@ namespace Tonpult
                 else if (was == 0x7B) MenueZeigen();
                 else if (was == 0x200 && !offen && Environment.TickCount - letzterTipp > 3000) { letzterTipp = Environment.TickCount; Auffrischen(); }   // Maus drueber: Text aktualisieren
             }
+            else if (msg == 0x312) VonAussen();                                           // das Tastenkuerzel aus den Einstellungen
+            else if (msg == 0x1A && symbolDa && symbolHell != LeisteHell) SymbolSetzen();   // Windows wurde auf hell oder dunkel umgestellt
             else if (msg == (int)leisteNeu) { symbolDa = false; SymbolSetzen(); }          // Explorer wurde neu gestartet
             return IntPtr.Zero;
         }
@@ -316,16 +343,18 @@ namespace Tonpult
             klickWarOffen = false;
         }
 
-        // Tonpult.exe wurde noch einmal gestartet, zum Beispiel ueber eine Taste an Tastatur oder Maus: auf, und beim naechsten Druck wieder zu.
-        void VonAussen() { if (offen) Verstecken(); else if (Environment.TickCount - zuletztZu > 300) Zeigen(); }
+        // SonarMixer.exe wurde noch einmal gestartet, zum Beispiel ueber eine Taste an Tastatur oder Maus: auf, und beim naechsten Druck wieder zu.
+        void VonAussen() { if (willkommen != null) willkommen.NachVorn(); else if (offen) Verstecken(); else if (Environment.TickCount - zuletztZu > 300) Zeigen(); }
 
         // ---- Fenster auf und zu
 
-        static bool Bewegt { get { return SystemParameters.ClientAreaAnimation; } }
+        internal static bool Bewegt { get { return SystemParameters.ClientAreaAnimation; } }
 
         void Zeigen()
         {
             if (offen) { w.Activate(); return; }
+            if (willkommen != null) { willkommen.NachVorn(); return; }
+            if (Willkommen.Noetig) { WillkommenZeigen(); return; }                       // beim allerersten Oeffnen kommt zuerst der Startbildschirm, auch wenn das Programm vorher mit Windows gestartet ist
             offen = true; ohneFokus = 0; halb = 0; symbolNr++;
             Platzieren(); w.Show();
             NachVorn(new WindowInteropHelper(w).Handle); w.Activate(); wurzel.Focus();
@@ -337,7 +366,7 @@ namespace Tonpult
 
         // Windows laesst nur ein Programm nach vorn, das gerade eine Eingabe bekommen hat. Beim Klick auf das Symbol ist das so, bei einem Start ueber eine Taste nicht.
         // Eine leere Mausmeldung (keine Bewegung, kein Klick) an sich selbst reicht dafuer aus.
-        static void NachVorn(IntPtr h)
+        internal static void NachVorn(IntPtr h)
         {
             SetForegroundWindow(h); if (GetForegroundWindow() == h) return;
             var i = new EINGABE(); SendInput(1, ref i, Marshal.SizeOf(typeof(EINGABE))); SetForegroundWindow(h);
@@ -348,7 +377,7 @@ namespace Tonpult
             if (!offen) return;
             offen = false; int nr = ++symbolNr; takt.Stop(); lautTakt.Stop(); pegelTakt.Stop(); foreach (var m in messAus) m.Zu(); messEin.Zu();
             var weg = new DoubleAnimation(0, TimeSpan.FromMilliseconds(Bewegt ? 90 : 0));
-            weg.Completed += (o, e) => { if (offen || nr != symbolNr) return; w.Hide(); Aufklappen(null); MeldungWeg(); foreach (var p in new[] { aus, ein }) { p.Pegel = 0; p.Laut.Pegel(0); } Speicher(); };
+            weg.Completed += (o, e) => { if (offen || nr != symbolNr) return; w.Hide(); Aufklappen(null); Einstellungen(false); MeldungWeg(); foreach (var p in new[] { aus, ein }) { p.Pegel = 0; p.Laut.Pegel(0); } Speicher(); };
             wurzel.BeginAnimation(UIElement.OpacityProperty, weg);
         }
 
@@ -373,7 +402,7 @@ namespace Tonpult
         // ---- Listen: aufklappen, umsortieren
 
         Reihe Offene { get { return klappen.Keys.FirstOrDefault(r => r.IsChecked == true); } }
-        void Klappbar(Reihe r, string klappe) { klappen[r] = F<FrameworkElement>(klappe); r.Click += (o, e) => Aufklappen(r.IsChecked == true ? r : null); }
+        void Klappbar(Reihe r, string klappe, Panel liste) { klappen[r] = F<FrameworkElement>(klappe); listen[r] = liste; r.Click += (o, e) => Aufklappen(r.IsChecked == true ? r : null); }
 
         void Aufklappen(Reihe r)
         {
@@ -381,7 +410,7 @@ namespace Tonpult
             foreach (var k in klappen) { k.Key.IsChecked = k.Key == r; k.Value.Visibility = k.Key == r ? Visibility.Visible : Visibility.Collapsed; }
             if (!taste || !offen) return;
             if (r == null) { if (vorher != null) vorher.Focus(); return; }
-            var liste = r == klangWahl ? klangListe : r == aus.Wahl ? aus.Liste : ein.Liste; var l = liste.Children.OfType<Eintrag>().ToList();
+            var l = listen[r].Children.OfType<Eintrag>().ToList();
             var z = l.FirstOrDefault(x => x.IsChecked == true) ?? l.FirstOrDefault(); if (z != null) w.Dispatcher.BeginInvoke(DispatcherPriority.Input, (Action)(() => z.Focus()));
         }
 
@@ -407,8 +436,8 @@ namespace Tonpult
                 try { Directory.CreateDirectory(Path.GetDirectoryName(OrdnungDatei)); File.WriteAllLines(OrdnungDatei, ordnung); } catch (Exception f) { Protokoll(f); }
             };
         }
-        // Was sich das Programm merkt, liegt beim Nutzer unter %LOCALAPPDATA%\Tonpult: die Reihenfolge der Geraete und das Fehlerprotokoll.
-        static string Ablage(string datei) { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Tonpult", datei); }
+        // Was sich das Programm merkt, liegt beim Nutzer unter %LOCALAPPDATA%\SonarMixer: die Reihenfolge der Geraete und das Fehlerprotokoll.
+        internal static string Ablage(string datei) { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SonarMixer", datei); }
         static string OrdnungDatei { get { return Ablage("device-order.txt"); } }
         static List<string> OrdnungLesen() { try { return File.Exists(OrdnungDatei) ? File.ReadAllLines(OrdnungDatei).ToList() : new List<string>(); } catch (Exception e) { Protokoll(e); return new List<string>(); } }
 
@@ -461,7 +490,7 @@ namespace Tonpult
             {
                 klangListe.Children.Clear();
                 foreach (var p in favoriten) { var z = new Eintrag { Style = (Style)w.FindResource("ProfilEintrag"), Id = p.Id, Titel = p.Name, Kurz = Kachel.Kurz(p.Name), Farbe = Kachel.Fuer(p.Name) }; AutomationProperties.SetName(z, p.Name); z.Click += (o, e) => ProfilWaehlen(z); klangListe.Children.Add(z); }
-                if (favoriten.Count == 0) klangListe.Children.Add(new TextBlock { Text = Texte.KeineFavoriten, Margin = new Thickness(5, 6, 0, 6), FontFamily = (FontFamily)w.FindResource("Leicht"), FontSize = 12, Foreground = Farbe.Von("#98A1B7") });
+                if (favoriten.Count == 0) klangListe.Children.Add(new TextBlock { Text = Texte.KeineFavoriten, Margin = new Thickness(5, 6, 0, 6), FontFamily = (FontFamily)w.FindResource("Leicht"), FontSize = 12, Foreground = (Brush)w.FindResource("fLeise") });
             }
             foreach (var z in klangListe.Children.OfType<Eintrag>()) z.IsChecked = z.Id == s.ProfilId;
             var pr = s.Profile.FirstOrDefault(p => p.Id == s.ProfilId);
@@ -499,7 +528,7 @@ namespace Tonpult
 
         void Hinweis(Grund g)
         {
-            stand = null; aus.Sig = ein.Sig = sigKlang = ""; Aufklappen(null); TippSetzen();
+            grund = g; stand = null; aus.Sig = ein.Sig = sigKlang = ""; Aufklappen(null); TippSetzen();
             string t = Texte.AusTitel, x = Texte.AusText;
             if (g == Grund.Startet) { t = Texte.StartetTitel; x = Texte.StartetText; }
             if (g == Grund.SonarAus) { t = Texte.SonarAusTitel; x = Texte.SonarAusText; }
@@ -581,19 +610,20 @@ namespace Tonpult
 
         // ---- Menue, SteelSeries, Ende
 
+        ContextMenu MenueBauen()
+        {
+            var m = new ContextMenu { Style = (Style)w.FindResource("Menue"), Placement = PlacementMode.MousePoint }; var s = (Style)w.FindResource("Punkt");
+            var a = new MenuItem { Header = Texte.Oeffnen, Style = s }; a.Click += (o, e) => SteelSeriesOeffnen();
+            var n = new MenuItem { Header = Texte.Einstellungen, Style = s }; n.Click += (o, e) => { if (willkommen != null) { willkommen.NachVorn(); return; } Zeigen(); Einstellungen(true); };
+            var z = new MenuItem { Header = Texte.Beenden, Style = s }; z.Click += (o, e) => Beenden();
+            m.Items.Add(a); m.Items.Add(n); m.Items.Add(z); return m;
+        }
+
         void MenueZeigen()
         {
             if (offen) Verstecken();
-            if (menue == null)
-            {
-                menue = new ContextMenu { Style = (Style)w.FindResource("Menue"), Placement = PlacementMode.MousePoint };
-                var s = (Style)w.FindResource("Punkt");
-                var a = new MenuItem { Header = Texte.Oeffnen, Style = s }; a.Click += (o, e) => SteelSeriesOeffnen();
-                autoPunkt = new MenuItem { Header = Texte.Autostart, Style = s }; autoPunkt.Click += (o, e) => Autostart = !Autostart;
-                var z = new MenuItem { Header = Texte.Beenden, Style = s }; z.Click += (o, e) => Beenden();
-                menue.Items.Add(a); menue.Items.Add(autoPunkt); menue.Items.Add(z);
-            }
-            autoPunkt.IsChecked = Autostart; menue.IsOpen = true;
+            if (menue == null) menue = MenueBauen();
+            menue.IsOpen = true;
             var q = PresentationSource.FromVisual(menue) as HwndSource; if (q == null) return;
             NachVorn(q.Handle); menue.Focus();                                             // sonst reagiert es nicht auf Esc und Pfeiltasten
             bool vorn = false; var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
@@ -605,16 +635,18 @@ namespace Tonpult
         static string Ich { get { return Assembly.GetExecutingAssembly().Location; } }
         static bool Autostart
         {
-            get { using (var k = Registry.CurrentUser.OpenSubKey(Run)) return k != null && string.Equals(k.GetValue("Tonpult") as string, AutostartZeile, StringComparison.OrdinalIgnoreCase); }
-            set { using (var k = Registry.CurrentUser.CreateSubKey(Run)) if (value) k.SetValue("Tonpult", AutostartZeile); else k.DeleteValue("Tonpult", false); }
+            get { using (var k = Registry.CurrentUser.OpenSubKey(Run)) return k != null && string.Equals(k.GetValue("SonarMixer") as string, AutostartZeile, StringComparison.OrdinalIgnoreCase); }
+            set { using (var k = Registry.CurrentUser.CreateSubKey(Run)) if (value) k.SetValue("SonarMixer", AutostartZeile); else k.DeleteValue("SonarMixer", false); }
         }
 
+        internal static string SteelSeriesProgramm { get { return Path.Combine(Environment.GetEnvironmentVariable("ProgramW6432") ?? @"C:\Program Files", @"SteelSeries\GG\SteelSeriesGG.exe"); } }
         void SteelSeriesOeffnen()
         {
             string l = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), @"SteelSeries\SteelSeries GG\SteelSeries GG.lnk");
-            string e = Path.Combine(Environment.GetEnvironmentVariable("ProgramW6432") ?? @"C:\Program Files", @"SteelSeries\GG\SteelSeriesGG.exe");
-            try { Programm.AllowSetForegroundWindow(-1); Process.Start(new ProcessStartInfo(File.Exists(l) ? l : e) { UseShellExecute = true }); Verstecken(); } catch (Exception f) { Melden(Texte.StartFehler, f); }
+            try { Programm.AllowSetForegroundWindow(-1); Process.Start(new ProcessStartInfo(File.Exists(l) ? l : SteelSeriesProgramm) { UseShellExecute = true }); Verstecken(); } catch (Exception f) { Melden(Texte.StartFehler, f); }
         }
+
+        internal static void ScalpelloOeffnen() { try { Process.Start(new ProcessStartInfo("https://scalpello.de/") { UseShellExecute = true }); } catch (Exception e) { Protokoll(e); } }
 
         public void Abmelden() { beendet = true; }
         void Beenden()
@@ -638,11 +670,22 @@ namespace Tonpult
 
         public void Bild(string datei, string auf = "", double probe = -1, double mal = 1, double pegel = -1)
         {
-            Aufklappen(auf == "aus" ? aus.Wahl : auf == "ein" ? ein.Wahl : auf == "klang" ? klangWahl : null);
+            Aufklappen(auf == "aus" ? aus.Wahl : auf == "ein" ? ein.Wahl : auf == "klang" ? klangWahl : auf == "sprache" ? spracheWahl : null); Fertig(w);
             wurzel.Opacity = 1; var g = new Size(w.Width, w.Height); wurzel.Measure(g); wurzel.Arrange(new Rect(g));
             if (probe >= 0) { aus.Laut.Probe(probe); ein.Laut.Pegel(probe); } else if (pegel >= 0) { aus.Laut.Pegel(pegel); ein.Laut.Pegel(pegel * .7); }
-            wurzel.UpdateLayout();
-            var r = new RenderTargetBitmap((int)Math.Round(g.Width * mal), (int)Math.Round(g.Height * mal), 96 * mal, 96 * mal, PixelFormats.Pbgra32); r.Render(wurzel);
+            wurzel.UpdateLayout(); Malen(wurzel, g, mal, datei);
+        }
+
+        // Ohne sichtbares Fenster holt WPF die Texte erst, wenn gerade nichts anderes ansteht. Darauf wird hier gewartet.
+        internal static void Fertig(Window w) { w.Dispatcher.Invoke(DispatcherPriority.ContextIdle, (Action)(() => { })); }
+
+        public void EinstellungenBild(string datei, string auf, double mal) { Einstellungen(true); Bild(datei, auf, -1, mal); }
+        public void MenueBild(string datei, double mal) { var m = MenueBauen(); m.Measure(new Size(600, 600)); m.Arrange(new Rect(m.DesiredSize)); m.UpdateLayout(); Malen(m, m.DesiredSize, mal, datei); }
+        public void WillkommenBild(string datei, int nr, double mal, bool demo, bool ganz) { new Willkommen(w.Resources, demo, null).Bild(datei, nr, mal, ganz); }
+
+        internal static void Malen(Visual was, Size g, double mal, string datei)
+        {
+            var r = new RenderTargetBitmap((int)Math.Round(g.Width * mal), (int)Math.Round(g.Height * mal), 96 * mal, 96 * mal, PixelFormats.Pbgra32); r.Render(was);
             var p = new PngBitmapEncoder(); p.Frames.Add(BitmapFrame.Create(r)); using (var s = File.Create(datei)) p.Save(s);
         }
 
@@ -665,6 +708,7 @@ namespace Tonpult
         [DllImport("shell32.dll")] static extern int Shell_NotifyIconGetRect(ref NOTIFYICONIDENTIFIER id, out RECT r);
         [DllImport("user32.dll")] static extern IntPtr CreateIconFromResourceEx(byte[] b, int l, bool icon, int ver, int cx, int cy, int flags);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint RegisterWindowMessage(string s);
+        [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
         [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
@@ -685,9 +729,9 @@ namespace Tonpult
     {
         // Schalter:  --start             im Hintergrund starten, nur das Symbol neben der Uhr (so startet es mit Windows)
         //            --show              das Fenster zeigen. Ohne Schalter: zeigen, und beim naechsten Aufruf wieder verstecken
-        //            --quit              das laufende Tonpult beenden
-        //            --lang de|en        Sprache festlegen
-        //            --screenshots <Ordner> [demo] [2x]     Bilder des Fensters schreiben (demo: mit ausgedachten Geraeten, ohne SteelSeries)
+        //            --quit              den laufenden Mixer beenden
+        //            --lang de           Sprache nur fuer diesen Start: en, de, es, fr oder pt
+        //            --screenshots <Ordner> [demo] [light] [2x]     Bilder des Fensters schreiben (demo: mit ausgedachten Geraeten, ohne SteelSeries; light: helles Design)
         //            --measure <Sekunden> <Datei> [...]     messen, was das Programm an Rechenzeit und Speicher braucht (siehe Probe.cs)
         static readonly string[] Schalter = { "--start", "--show", "--quit", "--lang", "--screenshots", "--measure" };
 
@@ -695,14 +739,14 @@ namespace Tonpult
         static int Main(string[] a)
         {
             foreach (var x in a) if (x.StartsWith("--", StringComparison.Ordinal) && Array.IndexOf(Schalter, x) < 0) return 2;   // unbekannter Schalter: lieber nichts tun, als das Fenster umzuschalten
-            if (a.Length > 0 && a[0] == "--quit") { Signal(@"Local\Tonpult.Ende"); return 0; }
-            if (a.Length > 0 && a[0] == "--screenshots") return a.Length > 1 ? Bilder(a[1], Array.IndexOf(a, "demo") > 1, Array.IndexOf(a, "2x") > 1 ? 2 : 1) : 2;
+            if (a.Length > 0 && a[0] == "--quit") { Signal(@"Local\SonarMixer.Ende"); return 0; }
+            if (a.Length > 0 && a[0] == "--screenshots") return a.Length > 1 ? Bilder(a[1], Array.IndexOf(a, "demo") > 1, Array.IndexOf(a, "light") > 1, Array.IndexOf(a, "2x") > 1 ? 2 : 1) : 2;
             if (a.Length > 0 && a[0] == "--measure") return a.Length > 2 ? ProbeLauf(a[1], a[2]) : 2;
             bool neu;
-            using (var einmal = new Mutex(true, @"Local\Tonpult", out neu))
+            using (var einmal = new Mutex(true, @"Local\SonarMixer", out neu))
             {
                 // Laeuft schon: nur Bescheid geben. Der Fenster-Teil steht extra, damit er dafuer gar nicht erst geladen wird und die Taste sofort wirkt.
-                if (!neu) { AllowSetForegroundWindow(-1); if (Array.IndexOf(a, "--start") < 0) Signal(Array.IndexOf(a, "--show") < 0 ? @"Local\Tonpult.Umschalten" : @"Local\Tonpult.Zeigen"); return 0; }
+                if (!neu) { AllowSetForegroundWindow(-1); if (Array.IndexOf(a, "--start") < 0) Signal(Array.IndexOf(a, "--show") < 0 ? @"Local\SonarMixer.Umschalten" : @"Local\SonarMixer.Zeigen"); return 0; }
                 Laufen(Array.IndexOf(a, "--start") < 0); GC.KeepAlive(einmal);
             }
             return 0;
@@ -723,17 +767,19 @@ namespace Tonpult
         [DllImport("user32.dll")] internal static extern bool AllowSetForegroundWindow(int pid);
         static void Signal(string name) { EventWaitHandle e; if (EventWaitHandle.TryOpenExisting(name, out e)) using (e) e.Set(); }
 
-        // Schreibt acht Bilder des Fensters in einen Ordner: so sieht es aus, mit jeder Liste offen und in den Sonderfaellen. Liest nur, stellt nichts um.
+        // Schreibt Bilder in einen Ordner: das Fenster, mit jeder Liste offen und in den Sonderfaellen, die Seiten vom Startbildschirm und die Einstellungen. Liest nur, stellt nichts um.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static int Bilder(string ordner, bool demo, double mal)
+        static int Bilder(string ordner, bool demo, bool hell, double mal)
         {
-            new Application(); Directory.CreateDirectory(ordner); Func<string, string> n = x => Path.Combine(ordner, x + ".png"); Steuerung f;
+            new Application(); Design.Anwenden(hell); Directory.CreateDirectory(ordner); Func<string, string> n = x => Path.Combine(ordner, x + ".png"); Steuerung f;
             Func<Stand> lies = () => demo ? Demo() : Sonar.Lesen(); double ton = demo ? .62 : -1;
             Action<Stand, string, string, double, double> zeig = (s, name, auf, probe, pegel) => { f = new Steuerung(); f.Anwenden(s); f.Bild(n(name), auf, probe, mal, pegel); };
             zeig(lies(), "1-main", "", -1, ton); zeig(lies(), "2-outputs", "aus", -1, -1); zeig(lies(), "3-inputs", "ein", -1, -1); zeig(lies(), "4-presets", "klang", -1, -1);
             var v = lies(); v.Wege["chat"] = v.Ausgaenge.Last().Id; v.Ton.MasterStumm = v.Ton.MikroStumm = true; v.Ton.Master = .42; zeig(v, "5-mixed-muted", "", -1, -1);
             v = lies(); v.Eingaenge.First(g => g.Id == v.Wege["mic"]).Aktiv = false; v.Ton.Master = .85; zeig(v, "6-missing-dragging", "", .9, -1);
             f = new Steuerung(); f.HinweisZeigen(Grund.Aus); f.Bild(n("7-not-running"), "", -1, mal); f = new Steuerung(); f.HinweisZeigen(Grund.Startet); f.Bild(n("8-starting"), "", -1, mal);
+            for (int i = 0; i < 5; i++) f.WillkommenBild(n(i < 4 ? "9-welcome-" + (i + 1) : "9-welcome-confetti"), Math.Min(i, 3), mal, demo, i == 4);
+            f = new Steuerung(); f.Anwenden(lies()); f.EinstellungenBild(n("10-settings"), "", mal); f.EinstellungenBild(n("11-language"), "sprache", mal); f.MenueBild(n("12-menu"), mal);
             return 0;
         }
 
@@ -741,14 +787,14 @@ namespace Tonpult
         static Stand Demo()
         {
             var s = new Stand { ProfilId = "p1", Ton = new Lautstand { Master = .72, Mikro = .85 } };
-            s.Ausgaenge.Add(new Geraet { Id = "a1", Name = Texte.T("Kopfhörer", "Headphones"), Detail = "USB Audio", Laut = .64 });
-            s.Ausgaenge.Add(new Geraet { Id = "a2", Name = Texte.T("Lautsprecher", "Speakers"), Detail = "High Definition Audio" });
+            s.Ausgaenge.Add(new Geraet { Id = "a1", Name = Texte.Kopfhoerer, Detail = "USB Audio", Laut = .64 });
+            s.Ausgaenge.Add(new Geraet { Id = "a2", Name = Texte.Lautsprecher, Detail = "High Definition Audio" });
             s.Ausgaenge.Add(new Geraet { Id = "a3", Name = "Monitor", Detail = "HDMI" });
-            s.Ausgaenge.Add(new Geraet { Id = "a4", Name = Texte.T("Kopfhörer", "Headphones"), Detail = "Bluetooth" });
-            s.Eingaenge.Add(new Geraet { Id = "e1", Name = Texte.T("Mikrofon", "Microphone"), Detail = "USB Audio", Laut = .8 });
-            s.Eingaenge.Add(new Geraet { Id = "e2", Name = Texte.T("Mikrofon", "Microphone"), Detail = "Webcam" });
+            s.Ausgaenge.Add(new Geraet { Id = "a4", Name = Texte.Kopfhoerer, Detail = "Bluetooth" });
+            s.Eingaenge.Add(new Geraet { Id = "e1", Name = Texte.ArtMikrofon, Detail = "USB Audio", Laut = .8 });
+            s.Eingaenge.Add(new Geraet { Id = "e2", Name = Texte.ArtMikrofon, Detail = "Webcam" });
             foreach (var k in Sonar.Kanaele) s.Wege[k] = "a1"; s.Wege["mic"] = "e1";
-            string[] namen = { "Stream", Texte.T("Besprechung", "Meeting"), "Podcast", Texte.T("Nacht", "Night") };
+            string[] namen = { "Stream", Texte.T("Meeting", "Besprechung", "Reunión", "Réunion", "Reunião"), "Podcast", Texte.T("Night", "Nacht", "Noche", "Nuit", "Noite") };
             for (int i = 0; i < namen.Length; i++) s.Profile.Add(new Profil { Id = "p" + i, Name = namen[i], Favorit = true, Platz = namen.Length - i });
             return s;
         }

@@ -1,9 +1,18 @@
-// Tonpult: die Symbole im Fenster. Alle selbst gezeichnet, aus Linien, Boegen und Kreisen, und so frei wie der uebrige Quelltext.
+// Mixer for SteelSeries Sonar: die Symbole im Fenster. Alle selbst gezeichnet, aus Linien, Boegen und Kreisen, und so frei wie der uebrige Quelltext.
 // Hinter jedem Symbol steht das Feld, in dem es gezeichnet ist, und wie es gemalt wird: als Linie mit runden Enden, als Flaeche oder beides.
+using System.Reflection;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
-namespace Tonpult
+namespace SonarMixer
 {
+    // Das Foto vom Entwickler, in den Einstellungen und auf der letzten Seite vom Startbildschirm. Es wird erst geladen, wenn es zum ersten Mal zu sehen ist. Es steht nicht unter der MIT-Lizenz, siehe README.md.
+    public static class Foto
+    {
+        static BitmapSource bild;
+        public static ImageSource Bild { get { if (bild == null) using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("foto.jpg")) { bild = BitmapFrame.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad); bild.Freeze(); } return bild; } }
+    }
+
     public static class Zeichen
     {
         public static Geometry G(params string[] p) { Geometry g; if (p.Length == 1) g = Geometry.Parse(p[0]); else { var h = new GeometryGroup { FillRule = FillRule.Nonzero }; foreach (var x in p) h.Children.Add(Geometry.Parse(x)); g = h; } g.Freeze(); return g; }
@@ -31,6 +40,14 @@ namespace Tonpult
 
         // Warndreieck mit Ausrufezeichen.
         public static readonly Geometry Warnung = G("M10 2.5L18.2 17.3H1.8z", "M10 8v3.6", "M10 14.7v.01");   // 20 x 20, Linie 2
+
+        // Einstellungen und Startbildschirm: zurueck, weiter, schliessen, der kleine Pfeil der Taskleiste, Mauszeiger, das Laecheln, die Bahnen im Programmsymbol.
+        public static readonly Geometry Links = G("M7 1L3 5L7 9"), Rechts = G("M3 1L7 5L3 9"), Unten = G("M1 1L5 5L9 1");   // 10 x 10, Linie 1.4
+        public static readonly Geometry Kreuz = G("M1 1L9 9M9 1L1 9");   // 10 x 10, Linie 1.4
+        public static readonly Geometry Winkel = G("M1 5L5 1L9 5");   // 10 x 6, Linie 1.4
+        public static readonly Geometry Zeiger = G("M1 1V14.6L4.4 11.6L6.6 16.8L9 15.8L6.8 10.7H11.2z");   // 12 x 18, Flaeche und Linie 1
+        public static readonly Geometry Laecheln = G("M19 37C22 46.7 42 46.7 45 37");   // 64 x 64, Linie 4
+        public static readonly Geometry Bahnen = G("M20 20V10a10 10 0 0 1 20 0V20z", "M20 80H40V130a10 10 0 0 1-20 0z", "M100 60V10a10 10 0 0 1 20 0V60z", "M100 120H120V130a10 10 0 0 1-20 0z");   // 140 x 140, Flaeche
 
         // Haken im Menue.
         public static readonly Geometry Haken = G("M5 12.6l4.4 4.4L19 7.4");   // 24 x 24, Linie 2.4

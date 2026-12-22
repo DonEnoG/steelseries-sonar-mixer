@@ -1,4 +1,4 @@
-# Builds Tonpult.exe from the sources in src\: a single file with fonts, window and icons inside.
+# Builds SonarMixer.exe from the sources in src\: a single file with fonts, window and icons inside.
 #
 # Needs Windows 10 or 11, 64-bit. Nothing has to be installed:
 #   - If Visual Studio 2019/2022 or the "Build Tools for Visual Studio" are present, their C# compiler is used.
@@ -6,9 +6,9 @@
 # The sources stay within C# 5 so that both compilers accept them.
 #
 # Usage:    powershell -ExecutionPolicy Bypass -File build.ps1
-# Options:  -OutDir <folder>   where to write Tonpult.exe (default: next to this script)
+# Options:  -OutDir <folder>   where to write SonarMixer.exe (default: next to this script)
 #           -Compiler <path>   use this csc.exe instead of searching for one
-# The file has to be called Tonpult.exe while it is built: the window description refers to the program by that name.
+# The file has to be called SonarMixer.exe while it is built: the window description refers to the program by that name.
 param([string]$OutDir = '', [string]$Compiler = '')
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -16,7 +16,7 @@ $src = Join-Path $root 'src'
 if ($OutDir -eq '') { $OutDir = $root }
 $OutDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutDir)
 New-Item -ItemType Directory -Force $OutDir | Out-Null
-$out = Join-Path $OutDir 'Tonpult.exe'
+$out = Join-Path $OutDir 'SonarMixer.exe'
 $fw = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 if (-not (Test-Path (Join-Path $fw 'WPF\PresentationFramework.dll'))) { throw 'The 64-bit .NET Framework 4.x with WPF was not found on this PC.' }
 
@@ -29,10 +29,10 @@ if ($csc -eq '') {
 }
 if (-not (Test-Path $csc)) { throw "C# compiler not found: $csc" }
 
-# The fonts go in as a WPF resource (Tonpult.g.resources). That way the window finds them and nothing has to be installed.
+# The fonts go in as a WPF resource (SonarMixer.g.resources). That way the window finds them and nothing has to be installed.
 $obj = Join-Path $root 'obj'
 New-Item -ItemType Directory -Force $obj | Out-Null
-$res = Join-Path $obj 'Tonpult.g.resources'
+$res = Join-Path $obj 'SonarMixer.g.resources'
 $writer = New-Object System.Resources.ResourceWriter $res
 foreach ($font in Get-ChildItem (Join-Path $src 'schrift') -Filter 'Ton*.ttf') {
   $writer.AddResource(('schrift/' + $font.Name.ToLower()), (New-Object IO.MemoryStream (,[IO.File]::ReadAllBytes($font.FullName))), $true)
@@ -45,6 +45,6 @@ $code = Get-ChildItem $src -Filter '*.cs' | Sort-Object Name | ForEach-Object { 
 
 & $csc /nologo /noconfig /nostdlib+ /target:winexe /platform:x64 /optimize+ /debug- /langversion:5 /codepage:65001 /warn:4 "/out:$out" `
   "/win32manifest:$src\app.manifest" "/win32icon:$src\programm.ico" `
-  "/resource:$res,Tonpult.g.resources" "/resource:$src\Fenster.xaml,Fenster.xaml" "/resource:$src\symbol.ico,symbol.ico" $refs $code
+  "/resource:$res,SonarMixer.g.resources" "/resource:$src\Fenster.xaml,Fenster.xaml" "/resource:$src\Willkommen.xaml,Willkommen.xaml" "/resource:$src\symbol.ico,symbol.ico" "/resource:$src\symbol-hell.ico,symbol-hell.ico" "/resource:$src\foto.jpg,foto.jpg" $refs $code
 if ($LASTEXITCODE -ne 0) { Write-Host "Build failed, compiler exit code $LASTEXITCODE."; exit 1 }
 'Built {0} ({1:N0} KB) with {2}' -f $out, ((Get-Item $out).Length / 1KB), $csc

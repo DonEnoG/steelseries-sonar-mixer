@@ -1,11 +1,11 @@
-// Tonpult: liest die Antworten von SteelSeries (JSON), ohne dafuer die grosse Web-Bibliothek von .NET zu laden.
+// Mixer for SteelSeries Sonar: liest die Antworten von SteelSeries (JSON), ohne dafuer die grosse Web-Bibliothek von .NET zu laden.
 // Das spart beim Start Rechenzeit und danach Arbeitsspeicher.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace Tonpult
+namespace SonarMixer
 {
     // Objekt -> Dictionary<string, object>, Liste -> object[], dazu string, double, bool und null.
     public sealed class JsonLeser

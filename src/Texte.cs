@@ -1,80 +1,136 @@
-// Tonpult: alle Texte, die man im Fenster, im Menue und am Symbol liest, an einer Stelle.
-// Auf einem deutschen Windows deutsch, sonst englisch. "--lang de" oder "--lang en" beim Start legt die Sprache fest.
+// Mixer for SteelSeries Sonar: alle Texte an einer Stelle, in jeder Sprache.
+// Die Sprache kommt von Windows. In den Einstellungen laesst sie sich aendern, "--lang de" beim Start legt sie fuer diesen einen Start fest.
 using System;
+using System.ComponentModel;
 using System.Globalization;
 
-namespace Tonpult
+namespace SonarMixer
 {
     public static class Texte
     {
-        public static readonly bool Deutsch = Waehlen();
+        // Eine neue Sprache: hier Kuerzel und Name eintragen und unten jedem Text eine Fassung anhaengen, immer in derselben Reihenfolge. Fehlt eine, steht dort Englisch.
+        public static readonly string[] Codes = { "en", "de", "es", "fr", "pt" }, Namen = { "English", "Deutsch", "Español", "Français", "Português" };
+        public static int Nr { get; private set; }                 // die Sprache, die gerade zu sehen ist
+        public static int Gewaehlt { get; private set; }           // -1: automatisch, also die Sprache von Windows
 
-        static bool Waehlen()
+        static Texte()
         {
-            var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "--lang");
-            string s = i >= 0 && i + 1 < a.Length ? a[i + 1] : CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
-            return s.StartsWith("de", StringComparison.OrdinalIgnoreCase);
+            var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "--lang"); Gewaehlt = i >= 0 && i + 1 < a.Length ? Finden(a[i + 1]) : -1;
+            if (Gewaehlt < 0) Gewaehlt = Finden(Merkzettel.Holen("language"));
+            Nr = Gewaehlt < 0 ? VonWindows : Gewaehlt;
+        }
+        static int Finden(string s) { return Array.FindIndex(Codes, c => s.Trim().StartsWith(c, StringComparison.OrdinalIgnoreCase)); }
+        public static int VonWindows { get { return Math.Max(0, Finden(CultureInfo.CurrentUICulture.Name)); } }
+
+        // Der Name des Ereignisses ist vorgegeben: daran merkt das Fenster, dass es seine Texte neu holen muss.
+        public static event EventHandler<PropertyChangedEventArgs> StaticPropertyChanged;
+        public static void Waehlen(int nr)
+        {
+            Gewaehlt = nr; Nr = nr < 0 ? VonWindows : nr; Merkzettel.Setzen("language", nr < 0 ? "auto" : Codes[nr]);
+            if (StaticPropertyChanged != null) StaticPropertyChanged(null, new PropertyChangedEventArgs(""));
         }
 
-        public static string T(string de, string en) { return Deutsch ? de : en; }
+        public static string T(params string[] s) { return s[Nr < s.Length ? Nr : 0]; }
+
+        public static string Name { get { return T("Mixer for SteelSeries Sonar", "Mixer für SteelSeries Sonar", "Mezclador para SteelSeries Sonar", "Mixeur pour SteelSeries Sonar", "Mixer para SteelSeries Sonar"); } }
 
         // ---- Fenster
-        public static readonly string Oeffnen = T("SteelSeries öffnen", "Open SteelSeries GG");
-        public static readonly string Master = "MASTER";
-        public static readonly string Mikro = T("MIKRO", "MIC");
-        public static readonly string Voreinstellungen = T("VOREINSTELLUNGEN", "PRESETS");
-        public static readonly string AlleAusgaenge = T("ALLE AUSGABEGERÄTE", "ALL OUTPUT DEVICES");
-        public static readonly string MikroEingabe = T("MIKRO EINGABE", "MIC INPUT");
-        public static readonly string Geraetemanager = T("Gerätemanager", "Device manager");
-        public static readonly string Favoriten = T("Favoriten", "Favorites");
-        public static readonly string Durchsuchen = T("Durchsuchen", "Browse");
-        public static readonly string KeineFavoriten = T("Keine Favoriten", "No favorites");
-        public static readonly string KeineVoreinstellung = T("Keine Voreinstellung", "No preset");
-        public static readonly string Verschiedene = T("Verschiedene Geräte", "Different devices");
-        public static readonly string KeinGeraet = T("Kein Gerät ausgewählt", "No device selected");
-        public static readonly string GeraetWaehlen = T("Ein Gerät wählen …", "Choose a device …");
-        public static readonly string NichtVerbunden = T("{0} ist nicht verbunden.", "{0} is not connected.");
+        public static string Oeffnen { get { return T("Open SteelSeries GG", "SteelSeries öffnen", "Abrir SteelSeries GG", "Ouvrir SteelSeries GG", "Abrir SteelSeries GG"); } }
+        public static string Master { get { return "MASTER"; } }
+        public static string Mikro { get { return T("MIC", "MIKRO", "MICRO", "MICRO", "MIC"); } }
+        public static string Voreinstellungen { get { return T("PRESETS", "VOREINSTELLUNGEN", "PREAJUSTES", "PRÉRÉGLAGES", "PREDEFINIÇÕES"); } }
+        public static string AlleAusgaenge { get { return T("ALL OUTPUT DEVICES", "ALLE AUSGABEGERÄTE", "DISPOSITIVOS DE SALIDA", "PÉRIPHÉRIQUES DE SORTIE", "DISPOSITIVOS DE SAÍDA"); } }
+        public static string MikroEingabe { get { return T("MIC INPUT", "MIKRO EINGABE", "ENTRADA DE MICRÓFONO", "ENTRÉE MICRO", "ENTRADA DE MICROFONE"); } }
+        public static string Geraetemanager { get { return T("Device manager", "Gerätemanager", "Gestor de dispositivos", "Gérer les périphériques", "Gerenciar dispositivos"); } }
+        public static string Favoriten { get { return T("Favorites", "Favoriten", "Favoritos", "Favoris", "Favoritos"); } }
+        public static string Durchsuchen { get { return T("Browse", "Durchsuchen", "Explorar", "Parcourir", "Explorar"); } }
+        public static string KeineFavoriten { get { return T("No favorites", "Keine Favoriten", "Sin favoritos", "Aucun favori", "Sem favoritos"); } }
+        public static string KeineVoreinstellung { get { return T("No preset", "Keine Voreinstellung", "Sin preajuste", "Aucun préréglage", "Sem predefinição"); } }
+        public static string Verschiedene { get { return T("Different devices", "Verschiedene Geräte", "Dispositivos distintos", "Périphériques différents", "Dispositivos diferentes"); } }
+        public static string KeinGeraet { get { return T("No device selected", "Kein Gerät ausgewählt", "Ningún dispositivo", "Aucun périphérique", "Nenhum dispositivo"); } }
+        public static string GeraetWaehlen { get { return T("Choose a device …", "Ein Gerät wählen …", "Elige un dispositivo…", "Choisir un périphérique…", "Escolha um dispositivo…"); } }
+        public static string NichtVerbunden { get { return T("{0} is not connected.", "{0} ist nicht verbunden.", "{0} no está conectado.", "{0} n'est pas connecté.", "{0} não está conectado."); } }
+
+        // ---- Einstellungen
+        public static string Einstellungen { get { return T("Settings", "Einstellungen", "Ajustes", "Réglages", "Configurações"); } }
+        public static string EinstellungenKopf { get { return Einstellungen.ToUpper(CultureInfo.InvariantCulture); } }
+        public static string Sprache { get { return T("Language", "Sprache", "Idioma", "Langue", "Idioma"); } }
+        public static string Automatisch { get { return T("Automatic", "Automatisch", "Automático", "Automatique", "Automático"); } }
+        public static string Aussehen { get { return T("Theme", "Design", "Tema", "Thème", "Tema"); } }
+        public static string Dunkel { get { return T("Dark", "Dunkel", "Oscuro", "Sombre", "Escuro"); } }
+        public static string Hell { get { return T("Light", "Hell", "Claro", "Clair", "Claro"); } }
+        public static string Tastenkuerzel { get { return T("Keyboard shortcut", "Tastenkürzel", "Atajo de teclado", "Raccourci clavier", "Atalho de teclado"); } }
+        public static string KuerzelHilfe { get { return T("Opens and closes the mixer from anywhere", "Öffnet und schließt den Mixer von überall", "Abre y cierra el mezclador desde cualquier lugar", "Ouvre et ferme le mixeur depuis n'importe où", "Abre e fecha o mixer de qualquer lugar"); } }
+        public static string Keins { get { return T("None", "Keins", "Ninguno", "Aucun", "Nenhum"); } }
+        public static string TastenDruecken { get { return T("Press keys …", "Tasten drücken …", "Pulsa las teclas…", "Appuyez sur les touches…", "Pressione as teclas…"); } }
+        public static string SchonBelegt { get { return T("Already in use", "Schon belegt", "Ya está en uso", "Déjà utilisé", "Já está em uso"); } }
+        public static string Entfernen { get { return T("Remove", "Entfernen", "Quitar", "Supprimer", "Remover"); } }
+        public static string Strg { get { return T("Ctrl", "Strg"); } }
+        public static string Umschalt { get { return T("Shift", "Umschalt", "Mayús", "Maj", "Shift"); } }
+        public static string Leertaste { get { return T("Space", "Leertaste", "Espacio", "Espace", "Espaço"); } }
+        public static string Autostart { get { return T("Start with Windows", "Mit Windows starten", "Iniciar con Windows", "Démarrer avec Windows", "Iniciar com o Windows"); } }
+        public static string IntroZeigen { get { return T("Show the intro again", "Intro noch mal zeigen", "Ver la intro otra vez", "Revoir l'intro", "Ver a intro de novo"); } }
+        public static string Zurueck { get { return T("Back", "Zurück", "Atrás", "Retour", "Voltar"); } }
 
         // ---- Hinweis, wenn SteelSeries nicht bereit ist
-        public static readonly string AusTitel = T("SteelSeries läuft nicht", "SteelSeries GG is not running");
-        public static readonly string AusText = T("Ohne SteelSeries lässt sich der Ton nicht umstellen.", "Tonpult needs SteelSeries GG to switch your audio.");
-        public static readonly string StartetTitel = T("SteelSeries startet gerade", "SteelSeries GG is starting");
-        public static readonly string StartetText = T("Das dauert ein paar Sekunden. Das Fenster verbindet sich von selbst.", "This takes a few seconds. The window connects on its own.");
-        public static readonly string SonarAusTitel = T("Sonar ist ausgeschaltet", "Sonar is turned off");
-        public static readonly string SonarAusText = T("Schalte in SteelSeries den Bereich Sonar ein, dann geht es hier weiter.", "Turn on Sonar in SteelSeries GG, then this window picks up.");
-        public static readonly string StreamerTitel = T("Sonar steht auf Streamer-Modus", "Sonar is in Streamer mode");
-        public static readonly string StreamerText = T("Dieses Fenster arbeitet mit dem normalen Modus. Stell den Mixer in SteelSeries auf Classic.", "This window works with Classic mode. Switch the mixer in SteelSeries GG to Classic.");
-        public static readonly string FehlerTitel = T("SteelSeries antwortet nicht richtig", "SteelSeries GG is not responding properly");
-        public static readonly string FehlerText = T("Starte SteelSeries neu. Das Fenster verbindet sich danach von selbst.", "Restart SteelSeries GG. The window reconnects afterwards.");
+        public static string AusTitel { get { return T("SteelSeries GG is not running", "SteelSeries läuft nicht", "SteelSeries GG no está abierto", "SteelSeries GG n'est pas lancé", "O SteelSeries GG não está aberto"); } }
+        public static string AusText { get { return T("The mixer needs SteelSeries GG\nto switch your audio.", "Ohne SteelSeries lässt sich\nder Ton nicht umstellen.", "Sin SteelSeries GG\nno se puede cambiar el audio.", "Sans SteelSeries GG,\nimpossible de changer le son.", "Sem o SteelSeries GG\nnão dá para trocar o áudio."); } }
+        public static string StartetTitel { get { return T("SteelSeries GG is starting", "SteelSeries startet gerade", "SteelSeries GG se está iniciando", "SteelSeries GG démarre", "O SteelSeries GG está iniciando"); } }
+        public static string StartetText { get { return T("This takes a few seconds.\nThe window connects on its own.", "Das dauert ein paar Sekunden.\nDas Fenster verbindet sich von selbst.", "Tarda unos segundos.\nLa ventana se conecta sola.", "Cela prend quelques secondes.\nLa fenêtre se connecte toute seule.", "Leva alguns segundos.\nA janela se conecta sozinha."); } }
+        public static string SonarAusTitel { get { return T("Sonar is turned off", "Sonar ist ausgeschaltet", "Sonar está desactivado", "Sonar est désactivé", "O Sonar está desativado"); } }
+        public static string SonarAusText { get { return T("Turn on Sonar in SteelSeries GG,\nthen this window picks up.", "Schalte in SteelSeries Sonar ein,\ndann geht es hier weiter.", "Activa Sonar en SteelSeries GG\ny esta ventana seguirá sola.", "Activez Sonar dans SteelSeries GG\net cette fenêtre prend le relais.", "Ative o Sonar no SteelSeries GG\ne esta janela continua sozinha."); } }
+        public static string StreamerTitel { get { return T("Sonar is in Streamer mode", "Sonar steht auf Streamer-Modus", "Sonar está en modo Streamer", "Sonar est en mode Streamer", "O Sonar está no modo Streamer"); } }
+        public static string StreamerText { get { return T("This window needs Classic mode.\nYou can switch to it in SteelSeries GG.", "Dieses Fenster braucht den Modus Classic.\nDu kannst ihn in SteelSeries einstellen.", "Esta ventana necesita el modo Classic.\nPuedes activarlo en SteelSeries GG.", "Cette fenêtre a besoin du mode Classic.\nActivez-le dans SteelSeries GG.", "Esta janela precisa do modo Classic.\nVocê pode ativá-lo no SteelSeries GG."); } }
+        public static string FehlerTitel { get { return T("SteelSeries GG is not responding", "SteelSeries antwortet nicht", "SteelSeries GG no responde", "SteelSeries GG ne répond pas", "O SteelSeries GG não responde"); } }
+        public static string FehlerText { get { return T("Restart SteelSeries GG.\nThe window reconnects afterwards.", "Starte SteelSeries neu.\nDas Fenster verbindet sich dann von selbst.", "Reinicia SteelSeries GG.\nDespués la ventana se conecta sola.", "Redémarrez SteelSeries GG.\nLa fenêtre se reconnecte toute seule.", "Reinicie o SteelSeries GG.\nDepois a janela se conecta sozinha."); } }
 
         // ---- Meldungen, wenn etwas nicht geklappt hat
-        public static readonly string LautFehler = T("Die Lautstärke ließ sich nicht ändern.", "The volume could not be changed.");
-        public static readonly string NichtErreichbar = T("{0} ist nicht erreichbar.", "{0} cannot be reached.");
-        public static readonly string ProfilFehler = T("Die Voreinstellung ließ sich nicht umstellen.", "The preset could not be changed.");
-        public static readonly string MikroFehler = T("Das Mikrofon ließ sich nicht umschalten.", "The microphone could not be muted or unmuted.");
-        public static readonly string TonFehler = T("Der Ton ließ sich nicht umschalten.", "The sound could not be muted or unmuted.");
-        public static readonly string StartFehler = T("SteelSeries ließ sich nicht starten.", "SteelSeries GG could not be started.");
+        public static string LautFehler { get { return T("The volume could not be changed.", "Die Lautstärke ließ sich nicht ändern.", "No se pudo cambiar el volumen.", "Le volume n'a pas pu être modifié.", "Não foi possível mudar o volume."); } }
+        public static string NichtErreichbar { get { return T("{0} cannot be reached.", "{0} ist nicht erreichbar.", "No se puede acceder a {0}.", "{0} est inaccessible.", "Não foi possível acessar {0}."); } }
+        public static string ProfilFehler { get { return T("The preset could not be changed.", "Die Voreinstellung ließ sich nicht umstellen.", "No se pudo cambiar el preajuste.", "Le préréglage n'a pas pu être changé.", "Não foi possível mudar a predefinição."); } }
+        public static string MikroFehler { get { return T("The microphone could not be muted or unmuted.", "Das Mikrofon ließ sich nicht umschalten.", "No se pudo silenciar o activar el micrófono.", "Le micro n'a pas pu être coupé ou réactivé.", "Não foi possível silenciar ou ativar o microfone."); } }
+        public static string TonFehler { get { return T("The sound could not be muted or unmuted.", "Der Ton ließ sich nicht umschalten.", "No se pudo silenciar o activar el sonido.", "Le son n'a pas pu être coupé ou réactivé.", "Não foi possível silenciar ou ativar o som."); } }
+        public static string StartFehler { get { return T("SteelSeries GG could not be started.", "SteelSeries ließ sich nicht starten.", "No se pudo abrir SteelSeries GG.", "Impossible de lancer SteelSeries GG.", "Não foi possível abrir o SteelSeries GG."); } }
 
         // ---- Menue und Text am Symbol neben der Uhr
-        public static readonly string Autostart = T("Mit Windows starten", "Start with Windows");
-        public static readonly string Beenden = T("Tonpult beenden", "Quit Tonpult");
-        public static readonly string TippAusgang = T("Ausgang: ", "Output: ");
-        public static readonly string TippEingang = T("Eingang: ", "Input: ");
-        public static readonly string TippVerschieden = T("verschieden", "different devices");
-        public static readonly string TippKeiner = T("keiner", "none");
-        public static readonly string TippStumm = T(" (stumm)", " (muted)");
+        public static string Beenden { get { return T("Quit mixer", "Mixer beenden", "Salir del mezclador", "Quitter le mixeur", "Encerrar o mixer"); } }
+        public static string TippAusgang { get { return T("Output: ", "Ausgang: ", "Salida: ", "Sortie : ", "Saída: "); } }
+        public static string TippEingang { get { return T("Input: ", "Eingang: ", "Entrada: ", "Entrée : ", "Entrada: "); } }
+        public static string TippVerschieden { get { return T("different devices", "verschieden", "varios", "plusieurs", "vários"); } }
+        public static string TippKeiner { get { return T("none", "keiner", "ninguna", "aucune", "nenhuma"); } }
+        public static string TippStumm { get { return T(" (muted)", " (stumm)", " (silenciado)", " (coupé)", " (mudo)"); } }
+
+        // ---- Startbildschirm, kommt nur beim allerersten Start
+        public static string Start1 { get { return T("Quickly switch headphones, speakers and mic\nwithout opening SteelSeries GG.", "Kopfhörer, Boxen und Mikro schnell wechseln,\nohne SteelSeries GG zu öffnen.", "Cambia de auriculares, altavoces y micrófono\nsin abrir SteelSeries GG.", "Changez de casque, d'enceintes et de micro\nsans ouvrir SteelSeries GG.", "Troque de fone, caixas de som e microfone\nsem abrir o SteelSeries GG."); } }
+        public static string Unabhaengig { get { return T("An independent project, not made by SteelSeries.", "Unabhängiges Projekt, nicht von SteelSeries.", "Proyecto independiente, no es de SteelSeries.", "Projet indépendant, sans lien avec SteelSeries.", "Projeto independente, não é da SteelSeries."); } }
+        public static string Start2Titel { get { return T("It lives next to the clock", "Er sitzt unten neben der Uhr", "Está junto al reloj", "Il est à côté de l'horloge", "Ele fica ao lado do relógio"); } }
+        public static string Start2 { get { return T("One click opens it, another click closes it.\nNo icon? It hides behind the small arrow.\nRight-click for the settings.", "Ein Klick öffnet ihn, noch ein Klick schließt ihn.\nKein Symbol da? Es steckt hinter dem kleinen Pfeil.\nRechtsklick: Einstellungen.", "Un clic lo abre, otro clic lo cierra.\n¿No ves el icono? Está detrás de la flechita.\nClic derecho: ajustes.", "Un clic l'ouvre, un autre le ferme.\nPas d'icône ? Elle est derrière la petite flèche.\nClic droit : réglages.", "Um clique abre, outro clique fecha.\nNão vê o ícone? Ele está atrás da setinha.\nClique direito: configurações."); } }
+        public static string Start3Titel { get { return T("Sound on the left, mic on the right", "Links hörst du, rechts sprichst du", "Izquierda: sonido, derecha: micro", "Le son à gauche, le micro à droite", "Som à esquerda, microfone à direita"); } }
+        public static string Start3 { get { return T("Pick a device: game, chat and media all switch.\nThe faders change the volume.", "Wähle ein Gerät: Spiel, Chat und Musik wechseln mit.\nMit den Reglern machst du lauter und leiser.", "Elige un dispositivo: juego, chat y música cambian.\nCon los controles subes y bajas el volumen.", "Choisissez un appareil : jeu, chat et musique suivent.\nLes curseurs règlent le volume.", "Escolha um dispositivo: jogo, chat e música mudam.\nOs controles ajustam o volume."); } }
+        public static string Start4Titel { get { return T("Thanks for using it!", "Vielen Dank fürs Nutzen!", "¡Gracias por usarlo!", "Merci de l'utiliser !", "Obrigado por usar!"); } }
+        public static string Start4 { get { return T("I had to open SteelSeries every single time, and it really annoyed me. So I built my own little mixer, and now I'm sharing it with you.", "Ich musste jedes Mal SteelSeries öffnen, und das hat mich echt genervt. Also habe ich mir das selbst gebaut und teile es jetzt mit euch.", "Tenía que abrir SteelSeries cada vez y me molestaba mucho. Así que hice mi propio mezclador y ahora lo comparto contigo.", "Je devais ouvrir SteelSeries à chaque fois, et ça m'énervait vraiment. J'ai donc créé mon propre mixeur, et je le partage avec vous.", "Eu tinha que abrir o SteelSeries toda vez, e isso me irritava muito. Então fiz meu próprio mixer e agora divido com vocês."); } }
+        public static string Entwickler { get { return T("Developer: ", "Entwickler: ", "Desarrollador: ", "Développeur : ", "Desenvolvedor: "); } }
+        public static string EntwicklerName { get { return "Nurettin Öcel"; } }
+        public static string EntwicklerKarte { get { return Entwickler + EntwicklerName + ". " + Besuchen; } }       // fuer Vorleseprogramme
+        public static string Gruender { get { return T("I'm the founder of Scalpello, an IT and design agency.", "Ich bin der Gründer von Scalpello,\neiner IT- und Designagentur.", "Soy el fundador de Scalpello,\nuna agencia de informática y diseño.", "Je suis le fondateur de Scalpello,\nune agence informatique et design.", "Sou o fundador da Scalpello,\numa agência de TI e design."); } }
+        public static string Besuchen { get { return T("Visit website", "Jetzt besuchen", "Visitar web", "Voir le site", "Visitar site"); } }
+        public static string Weiter { get { return T("Next", "Weiter", "Siguiente", "Suivant", "Avançar"); } }
+        public static string Schliessen { get { return T("Close", "Schließen", "Cerrar", "Fermer", "Fechar"); } }
+        public static string MixerOeffnen { get { return T("Open the mixer", "Mixer öffnen", "Abrir el mezclador", "Ouvrir le mixeur", "Abrir o mixer"); } }
+        public static string Kopfhoerer { get { return T("Headphones", "Kopfhörer", "Auriculares", "Casque", "Fone"); } }
+        public static string Lautsprecher { get { return T("Speakers", "Lautsprecher", "Altavoces", "Enceintes", "Caixas de som"); } }
 
         // ---- Namen fuer Vorleseprogramme
-        public static readonly string LautMaster = T("Lautstärke Master", "Master volume");
-        public static readonly string LautMikro = T("Lautstärke Mikro", "Mic volume");
-        public static readonly string ZahlGeraet = T("Geräte-Lautstärke in Windows", "Device volume in Windows");
-        public static readonly string ZahlMikro = T("Mikro-Lautstärke in Windows", "Mic volume in Windows");
-        public static readonly string VoreinstellungMikro = T("Voreinstellung Mikro", "Mic preset");
-        public static readonly string ArtAusgang = T("Ausgang", "Output");
-        public static readonly string ArtMikrofon = T("Mikrofon", "Microphone");
-        public static readonly string MasterStumm = T("Master stumm schalten", "Mute master");
-        public static readonly string MasterAn = T("Master einschalten", "Unmute master");
-        public static readonly string MikroStumm = T("Mikro stumm schalten", "Mute mic");
-        public static readonly string MikroAn = T("Mikro einschalten", "Unmute mic");
+        public static string LautMaster { get { return T("Master volume", "Lautstärke Master", "Volumen master", "Volume master", "Volume master"); } }
+        public static string LautMikro { get { return T("Mic volume", "Lautstärke Mikro", "Volumen del micrófono", "Volume du micro", "Volume do microfone"); } }
+        public static string ZahlGeraet { get { return T("Device volume in Windows", "Geräte-Lautstärke in Windows", "Volumen del dispositivo en Windows", "Volume du périphérique dans Windows", "Volume do dispositivo no Windows"); } }
+        public static string ZahlMikro { get { return T("Mic volume in Windows", "Mikro-Lautstärke in Windows", "Volumen del micrófono en Windows", "Volume du micro dans Windows", "Volume do microfone no Windows"); } }
+        public static string VoreinstellungMikro { get { return T("Mic preset", "Voreinstellung Mikro", "Preajuste del micrófono", "Préréglage du micro", "Predefinição do microfone"); } }
+        public static string ArtAusgang { get { return T("Output", "Ausgang", "Salida", "Sortie", "Saída"); } }
+        public static string ArtMikrofon { get { return T("Microphone", "Mikrofon", "Micrófono", "Microphone", "Microfone"); } }
+        public static string MasterStumm { get { return T("Mute master", "Master stumm schalten", "Silenciar master", "Couper le master", "Silenciar master"); } }
+        public static string MasterAn { get { return T("Unmute master", "Master einschalten", "Activar master", "Réactiver le master", "Ativar master"); } }
+        public static string MikroStumm { get { return T("Mute mic", "Mikro stumm schalten", "Silenciar micrófono", "Couper le micro", "Silenciar microfone"); } }
+        public static string MikroAn { get { return T("Unmute mic", "Mikro einschalten", "Activar micrófono", "Réactiver le micro", "Ativar microfone"); } }
     }
 }

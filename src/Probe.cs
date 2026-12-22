@@ -1,6 +1,6 @@
-// Tonpult: Messlauf fuer Entwickler. "Tonpult.exe --measure 20 result.txt" baut das Fenster weit neben dem Bildschirm auf,
+// Mixer for SteelSeries Sonar: Messlauf fuer Entwickler. "SonarMixer.exe --measure 20 result.txt" baut das Fenster weit neben dem Bildschirm auf,
 // laesst es 20 Sekunden so laufen, als waere es offen, und schreibt auf, was das an Rechenzeit und Speicher kostet.
-// Liest nur, stellt nichts um, zeigt kein Symbol neben der Uhr und stoert ein laufendes Tonpult nicht. SteelSeries GG muss dafuer laufen.
+// Liest nur, stellt nichts um, zeigt kein Symbol neben der Uhr und stoert einen laufenden Mixer nicht. SteelSeries GG muss dafuer laufen.
 //
 // Zusaetze hinter dem Dateinamen: startonly (nur den Start messen), state (aufschreiben, was gelesen wurde, mit den Namen der Geraete),
 // nometer, noread, novolume (je einen Takt abstellen, um zu sehen, was er kostet).
@@ -19,7 +19,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
-namespace Tonpult
+namespace SonarMixer
 {
     sealed partial class Steuerung
     {

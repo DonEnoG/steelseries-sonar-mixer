@@ -1,0 +1,165 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:t="clr-namespace:SonarMixer;assembly=SonarMixer"
+        Title="{Binding Path=(t:Texte.Name)}" WindowStyle="None" AllowsTransparency="True" Background="{x:Null}" ResizeMode="NoResize"
+        Width="806" Height="717" WindowStartupLocation="CenterScreen"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" Foreground="{DynamicResource fText}" FocusVisualStyle="{x:Null}"
+        TextOptions.TextFormattingMode="Ideal" TextOptions.TextRenderingMode="ClearType">
+
+  <!-- Der Startbildschirm: erst ein kurzes Intro mitten im Bildschirm, daraus werden vier kurze Seiten. Nur beim allerersten Start.
+       Die Karte ist so gross wie der Mixer selbst. Rundherum ist das Fenster durchsichtig, dort fliegt am Ende nur das Konfetti.
+       Schriften, Knoepfe und die uebrigen Stile kommen aus Fenster.xaml, die Bewegung aus Willkommen.cs. -->
+  <Window.Resources>
+    <!-- Der Weg zur Internetseite, auf Violett: das Foto vom Entwickler und daneben der kleine Knopf. Beides zusammen ist ein Knopf. -->
+    <Style x:Key="Pille" TargetType="Button">
+      <Setter Property="Foreground" Value="#FFFFFF"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Fokus}"/>
+      <Setter Property="ToolTip" Value="scalpello.de"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <StackPanel Orientation="Horizontal" Background="Transparent">
+              <Ellipse Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality"><Ellipse.Fill><ImageBrush ImageSource="{x:Static t:Foto.Bild}"/></Ellipse.Fill></Ellipse>
+              <Border x:Name="G" Height="28" Margin="12,0,0,0" VerticalAlignment="Center" Background="#3D50C4" CornerRadius="4" Padding="14,0"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+            </StackPanel>
+            <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="G" Property="Background" Value="#FFFFFF"/></Trigger></ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#4B60DF"/></Trigger></Style.Triggers>
+    </Style>
+    <Style x:Key="Ueberschrift" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource Titel}"/><Setter Property="FontSize" Value="18"/><Setter Property="Foreground" Value="{DynamicResource fStark}"/>
+      <Setter Property="TextAlignment" Value="Center"/><Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style x:Key="Absatz" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource Klein}"/><Setter Property="FontSize" Value="13"/><Setter Property="LineHeight" Value="21"/><Setter Property="Foreground" Value="{DynamicResource fLeise}"/>
+      <Setter Property="TextAlignment" Value="Center"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,9,0,0"/>
+    </Style>
+  </Window.Resources>
+
+  <Grid x:Name="Wurzel">
+    <!-- Die Karte. Beim Intro ist sie kleiner: erst Violett, dann die dunkle Tafel, unten der Balken, aus dem am Ende der Knopf wird. -->
+    <Border x:Name="Karte" Width="406" Height="417" Background="{DynamicResource fRahmen}" CornerRadius="8">
+      <Grid x:Name="Innen">
+        <Border x:Name="Blitz" Background="{DynamicResource fKnopf}" Visibility="Hidden"/>
+        <Border x:Name="Tafel" Margin="8,8,8,60" Background="{DynamicResource fKopf}" CornerRadius="4"/>
+        <Border x:Name="Balken" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="{DynamicResource fKnopf}" Visibility="Hidden"/>
+      </Grid>
+    </Border>
+    <Border x:Name="Flut" Width="390" Height="349" Margin="0,0,0,52" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource fKnopf}" CornerRadius="4" Visibility="Hidden">
+      <Border.Clip><EllipseGeometry x:Name="FlutKreis" Center="195,375"/></Border.Clip>
+    </Border>
+    <t:Konfetti x:Name="Papier" Hoch="126"/>
+
+    <Grid Width="390" Height="401" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.ClearTypeHint="Enabled">
+      <Grid.RowDefinitions><RowDefinition Height="349"/><RowDefinition Height="52"/></Grid.RowDefinitions>
+
+        <Grid x:Name="Seiten" Width="346" VerticalAlignment="Top">
+          <Grid.RenderTransform><TranslateTransform x:Name="Blaettern"/></Grid.RenderTransform>
+
+          <!-- 1: wofuer das hier ist. Das Logo kommt aus dem SteelSeries GG auf diesem PC, sonst steht hier das eigene Zeichen. -->
+          <StackPanel>
+            <Grid Height="148">
+              <Grid x:Name="Kasten" Width="64" Height="64" Margin="0,54,0,0" VerticalAlignment="Top" RenderTransformOrigin=".5,.5">
+                  <Grid.RenderTransform><TransformGroup><ScaleTransform x:Name="KastenMass"/><TranslateTransform x:Name="KastenWeg"/></TransformGroup></Grid.RenderTransform>
+                  <Border x:Name="KastenGrund" Background="{DynamicResource fKasten}" CornerRadius="8"/>
+                  <Image x:Name="Logo" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality"/>
+                  <Viewbox x:Name="Eigenes" Width="32" Height="32" Visibility="Collapsed">
+                    <Canvas Width="140" Height="140">
+                      <Path Data="{x:Static t:Zeichen.Bahnen}" Fill="#D0D9F6"/>
+                      <Rectangle Canvas.Left="0" Canvas.Top="30" Width="60" Height="40" RadiusX="10" RadiusY="10" Fill="#7486FF"/>
+                      <Rectangle Canvas.Left="80" Canvas.Top="70" Width="60" Height="40" RadiusX="10" RadiusY="10" Fill="#FAA630"/>
+                    </Canvas>
+                  </Viewbox>
+              </Grid>
+            </Grid>
+            <TextBlock x:Name="Titelzeile" Style="{StaticResource Ueberschrift}" Text="{Binding Path=(t:Texte.Name)}"><TextBlock.RenderTransform><TranslateTransform/></TextBlock.RenderTransform></TextBlock>
+            <StackPanel x:Name="Erklaerung">
+              <TextBlock Style="{StaticResource Absatz}" Text="{Binding Path=(t:Texte.Start1)}"/>
+              <TextBlock Style="{StaticResource Absatz}" FontSize="11" Foreground="{DynamicResource fKlein}" Text="{Binding Path=(t:Texte.Unabhaengig)}"/>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- 2: wo er sitzt. Ein Stueck Taskleiste, das Symbol steht genau in der Mitte. -->
+          <StackPanel Visibility="Hidden">
+            <Grid Height="148">
+              <Border Width="290" Height="48" Margin="0,62,0,0" VerticalAlignment="Top" Background="{DynamicResource fRahmen}" CornerRadius="4">
+                <Grid>
+                  <Canvas Width="10" Height="6" HorizontalAlignment="Left" Margin="100,0,0,0"><Path Data="{x:Static t:Zeichen.Winkel}" Stroke="{DynamicResource fText}" StrokeThickness="1.4" Style="{StaticResource Linie}"/></Canvas>
+                  <Border Width="32" Height="32" Background="{DynamicResource fAuswahl}" CornerRadius="4"><Image x:Name="Symbol" Width="16" Height="16"/></Border>
+                  <Canvas Width="10.3" Height="12" HorizontalAlignment="Left" Margin="181,0,0,0"><Path Data="{x:Static t:Zeichen.Laut}" Fill="{DynamicResource fText}" Stroke="{DynamicResource fText}" StrokeThickness="1.2" Style="{StaticResource Linie}"/></Canvas>
+                  <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0">
+                    <TextBlock x:Name="Uhr" FontFamily="{StaticResource Klein}" FontSize="11" TextAlignment="Right"/>
+                    <TextBlock x:Name="Datum" Margin="0,2,0,0" FontFamily="{StaticResource Klein}" FontSize="11" TextAlignment="Right"/>
+                  </StackPanel>
+                </Grid>
+              </Border>
+              <Canvas Width="12" Height="18" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="178,91,0,0"><Path Data="{x:Static t:Zeichen.Zeiger}" Fill="#F2F4F9" Stroke="#171F24" StrokeThickness="1" Style="{StaticResource Linie}"/></Canvas>
+            </Grid>
+            <TextBlock Style="{StaticResource Ueberschrift}" Text="{Binding Path=(t:Texte.Start2Titel)}"/>
+            <TextBlock Style="{StaticResource Absatz}" Text="{Binding Path=(t:Texte.Start2)}"/>
+          </StackPanel>
+
+          <!-- 3: was er kann. Der Mixer in klein, mit offenen Listen. -->
+          <StackPanel Visibility="Hidden">
+            <Grid Height="148">
+              <Border Width="290" Height="92" Margin="0,34,0,0" VerticalAlignment="Top" Background="{DynamicResource fRahmen}" CornerRadius="4" Padding="4">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="4"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions><RowDefinition Height="28"/><RowDefinition Height="28"/><RowDefinition Height="28"/></Grid.RowDefinitions>
+                  <Border Background="{DynamicResource fKopf}">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                      <Viewbox Width="14" Height="14" Margin="0,2"><Canvas Width="24" Height="24"><Path Data="{x:Static t:Zeichen.Regler}" Fill="{DynamicResource fViolett}" Stroke="{DynamicResource fViolett}" StrokeThickness="2" Style="{StaticResource Linie}"/></Canvas></Viewbox>
+                      <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Path=(t:Texte.Master)}" FontFamily="{StaticResource Titel}" FontSize="12" Foreground="{DynamicResource fViolett}"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Grid.Column="2" Background="{DynamicResource fKopf}">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                      <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="{x:Static t:Zeichen.Mikro}" Stroke="{DynamicResource fOrange}" StrokeThickness="2" Style="{StaticResource Linie}"/></Canvas></Viewbox>
+                      <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Text="{Binding Path=(t:Texte.Mikro)}" FontFamily="{StaticResource Titel}" FontSize="12" Foreground="{DynamicResource fOrange}"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Grid.Row="1" Margin="0,3,0,0" Background="{DynamicResource fAuswahl}" CornerRadius="4"/>
+                  <Border Grid.Row="1" Grid.Column="2" Margin="0,3,0,0" Background="{DynamicResource fAuswahl}" CornerRadius="4"/>
+                  <TextBlock Grid.Row="1" Margin="0,3,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding Path=(t:Texte.Kopfhoerer)}" FontFamily="{StaticResource KleinFett}" FontSize="11"/>
+                  <TextBlock Grid.Row="1" Grid.Column="2" Margin="0,3,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding Path=(t:Texte.ArtMikrofon)}" FontFamily="{StaticResource KleinFett}" FontSize="11"/>
+                  <TextBlock Grid.Row="2" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding Path=(t:Texte.Lautsprecher)}" FontFamily="{StaticResource Klein}" FontSize="11" Foreground="{DynamicResource fLeise}"/>
+                  <TextBlock Grid.Row="2" Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center" Text="Webcam" FontFamily="{StaticResource Klein}" FontSize="11" Foreground="{DynamicResource fLeise}"/>
+                </Grid>
+              </Border>
+            </Grid>
+            <TextBlock Style="{StaticResource Ueberschrift}" Text="{Binding Path=(t:Texte.Start3Titel)}"/>
+            <TextBlock Style="{StaticResource Absatz}" Text="{Binding Path=(t:Texte.Start3)}"/>
+          </StackPanel>
+
+          <!-- 4: danke, und von wem er ist. Ganz in Violett, damit man hier kurz haengen bleibt. Ein Klick auf das Gesicht: noch mal Konfetti. -->
+          <Grid Height="332" Visibility="Hidden">
+          <StackPanel x:Name="Dank" VerticalAlignment="Center">
+            <StackPanel.Resources><SolidColorBrush x:Key="fStark" Color="#FFFFFF"/><SolidColorBrush x:Key="fLeise" Color="#FFFFFF"/></StackPanel.Resources>
+            <t:Gesicht x:Name="Gesicht" HorizontalAlignment="Center" Cursor="Hand"/>
+            <TextBlock Style="{StaticResource Ueberschrift}" Margin="0,8,0,0" FontSize="24" Text="{Binding Path=(t:Texte.Start4Titel)}"/>
+            <TextBlock Style="{StaticResource Absatz}" Margin="0,7,0,0" LineHeight="20" Text="{Binding Path=(t:Texte.Start4)}"/>
+            <TextBlock Style="{StaticResource Absatz}" Margin="0,7,0,0" LineHeight="20" Text="{Binding Path=(t:Texte.Gruender)}"/>
+            <Button x:Name="Seite" Style="{StaticResource Pille}" Margin="0,12,0,0" HorizontalAlignment="Center" Content="{Binding Path=(t:Texte.Besuchen)}" FontFamily="{StaticResource KleinFett}" FontSize="12"/>
+          </StackPanel>
+          </Grid>
+        </Grid>
+
+        <Grid x:Name="Teile" Grid.RowSpan="2">
+          <Grid.RowDefinitions><RowDefinition Height="349"/><RowDefinition Height="52"/></Grid.RowDefinitions>
+        <Button x:Name="Zurueck" Style="{StaticResource Ecke}" HorizontalAlignment="Left" Tag="{x:Static t:Zeichen.Links}" ToolTip="{Binding Path=(t:Texte.Zurueck)}" AutomationProperties.Name="{Binding Path=(t:Texte.Zurueck)}" Visibility="Hidden"/>
+        <Button x:Name="Zu" Style="{StaticResource Ecke}" HorizontalAlignment="Right" Tag="{x:Static t:Zeichen.Kreuz}" ToolTip="{Binding Path=(t:Texte.Schliessen)}" AutomationProperties.Name="{Binding Path=(t:Texte.Schliessen)}" IsCancel="True"/>
+
+        <!-- Vier Striche: so weit bist du -->
+        <StackPanel x:Name="Striche" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,14">
+          <Rectangle Width="20" Height="3" RadiusX="1.5" RadiusY="1.5"/><Rectangle Width="20" Height="3" RadiusX="1.5" RadiusY="1.5" Margin="6,0,0,0"/>
+          <Rectangle Width="20" Height="3" RadiusX="1.5" RadiusY="1.5" Margin="6,0,0,0"/><Rectangle Width="20" Height="3" RadiusX="1.5" RadiusY="1.5" Margin="6,0,0,0"/>
+        </StackPanel>
+
+        <Button x:Name="Weiter" Grid.Row="1" Margin="0,8,0,0" Style="{StaticResource Violett}" FontFamily="{StaticResource KleinFett}" FontSize="16" IsDefault="True"/>
+        </Grid>
+    </Grid>
+  </Grid>
+</Window>

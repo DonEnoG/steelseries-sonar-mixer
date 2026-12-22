@@ -1,10 +1,13 @@
-# Tonpult
+# Mixer for SteelSeries Sonar
 
-A small volume window for [SteelSeries Sonar](https://steelseries.com/gg/sonar), right next to the Windows clock.
+A small volume mixer for [SteelSeries Sonar](https://steelseries.com/gg/sonar) that sits next to the Windows clock. Switch between headphones and speakers, change the microphone or a mic preset and set the volume, without opening the SteelSeries GG app.
 
-Click the tray icon and you get one output, one microphone and two faders. Sonar still does all the audio work. Tonpult only operates it, so you don't have to open the full SteelSeries app to switch from headphones to speakers.
+<p align="center">
+  <img src="docs/main.png" width="390" alt="The mixer in the dark theme: a master fader and a mic fader with live level, the selected devices above them">
+  <img src="docs/light.png" width="390" alt="The same window in the light theme">
+</p>
 
-<p align="center"><img src="docs/main.png" width="406" alt="The Tonpult window: a master fader and a mic fader with live level, the selected devices above them"></p>
+Sonar still does all the audio work. The mixer only operates it. It is an independent project and not made by SteelSeries.
 
 *Deutsche Beschreibung: [LIESMICH.md](LIESMICH.md)*
 
@@ -15,12 +18,13 @@ Click the tray icon and you get one output, one microphone and two faders. Sonar
 - Has a master fader, a mic fader and two mute buttons, with a live level meter. The faders stay in sync with the ones in the SteelSeries app, in both directions.
 - Tells you when the selected device is unplugged, or when the channels are spread over different devices.
 - Shows the volume Windows has stored for the device. Click the number to type a new one.
-- Opens and closes when `Tonpult.exe` is started again, so you can put it on a keyboard or mouse button.
-- Speaks English and German and follows the language of Windows.
+- Opens and closes with a click on its tray icon, with a keyboard shortcut of your choice, or when `SonarMixer.exe` is started again. So you can also put it on a mouse or keyboard button.
+- Comes in a dark and a light theme.
+- Speaks English, German, Spanish, French and Portuguese. It follows the language of Windows, and you can change it in the settings.
 
-| Outputs | Mic presets |
-| :---: | :---: |
-| <img src="docs/outputs.png" width="380" alt="The list of output devices, unfolded"> | <img src="docs/presets.png" width="380" alt="The list of favorite mic presets, unfolded"> |
+| Outputs | Mic presets | Settings |
+| :---: | :---: | :---: |
+| <img src="docs/outputs.png" width="260" alt="The list of output devices, unfolded"> | <img src="docs/presets.png" width="260" alt="The list of favorite mic presets, unfolded"> | <img src="docs/settings.png" width="260" alt="The settings: language, theme, keyboard shortcut, start with Windows, show the intro again"> |
 
 ## Requirements
 
@@ -29,13 +33,18 @@ Click the tray icon and you get one output, one microphone and two faders. Sonar
 
 ## Install
 
-1. Download `Tonpult.exe` from the [releases page](../../releases) and put it in a folder of your choice.
-2. Start it. The icon with the two faders appears next to the clock. Windows 11 hides new icons behind the small arrow, from there you can drag it out.
-3. If you like it, right-click the icon and choose **Start with Windows**.
+1. Download `SonarMixer.exe` from the [releases page](../../releases) and put it in a folder of your choice.
+2. Start it. The first time, a short intro appears in the middle of the screen and shows you around in four pages. After that the mixer opens at the bottom right, and its icon with the two faders sits next to the clock. Windows 11 hides new icons behind the small arrow, from there you can drag it out.
+3. The gear button at the bottom right of the mixer opens the settings. If you like the mixer, turn on **Start with Windows** there.
 
 The file is not code-signed, so Windows may show a [SmartScreen warning](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) on the first start. If you would rather not run a downloaded exe, build it yourself. It takes a few seconds and needs no extra tools.
 
-To remove it, turn off **Start with Windows**, choose **Quit Tonpult** and delete the exe and the folder `%LOCALAPPDATA%\Tonpult`.
+To remove it, turn off **Start with Windows**, right-click the tray icon, choose **Quit mixer** and delete the exe and the folder `%LOCALAPPDATA%\SonarMixer`.
+
+<p align="center">
+  <img src="docs/intro.png" width="300" alt="The first page of the intro">
+  <img src="docs/thanks.png" width="400" alt="The last page of the intro, with confetti">
+</p>
 
 ## Build
 
@@ -43,74 +52,96 @@ To remove it, turn off **Start with Windows**, choose **Quit Tonpult** and delet
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-The script uses the C# compiler from Visual Studio or the Build Tools if you have them, and otherwise the one that ships with Windows. There are no packages and no downloads. The result is a single `Tonpult.exe` of less than 1 MB.
+The script uses the C# compiler from Visual Studio or the Build Tools if you have them, and otherwise the one that ships with Windows. There are no packages and no downloads. The result is a single `SonarMixer.exe` of about 1 MB.
 
 ## Using it
 
 | Action | Result |
 | --- | --- |
-| Click the tray icon | Open or close the window |
-| Right-click the tray icon | Menu: open SteelSeries GG, start with Windows, quit |
+| Click the tray icon | Open or close the mixer |
+| Right-click the tray icon | Menu: open SteelSeries GG, settings, quit |
+| Gear at the top of a column | Open SteelSeries GG |
+| Gear button at the bottom right | Settings of the mixer |
 | Mouse wheel over a column | Volume in steps of 2 % |
 | Arrow keys right after opening | Master volume |
 | Click a device or preset | Unfold the list |
-| Drag a device in the list | Change the order, Tonpult remembers it |
+| Drag a device in the list | Change the order, the mixer remembers it |
 | Click the percentage | Type the Windows volume of that device |
 | `Esc` or a click elsewhere | Close |
 
-Command line:
+## Settings
+
+| Setting | What it does |
+| --- | --- |
+| Language | Automatic (the language of Windows), or English, Deutsch, Español, Français, Português |
+| Theme | Dark or light |
+| Keyboard shortcut | Opens and closes the mixer from anywhere. Click the row and press the keys. Nothing is set by default, so the mixer does not take keys away from other programs |
+| Start with Windows | Starts in the background, tray icon only |
+| Show the intro again | Plays the intro from the first start once more |
+
+Every change applies at once. The settings are stored in `%LOCALAPPDATA%\SonarMixer\settings.txt`.
+
+## Command line
 
 | Switch | Effect |
 | --- | --- |
-| *(none)* | Show the window. If Tonpult is already running: open or close it |
+| *(none)* | Show the mixer. If it is already running: open or close it |
 | `--start` | Start in the background, tray icon only |
-| `--show` | Show the window, never close it |
-| `--quit` | Quit the running Tonpult |
-| `--lang en` or `--lang de` | Set the language |
-| `--screenshots <folder> [demo] [2x]` | Write pictures of the window. `demo` uses made-up devices and works without SteelSeries GG |
+| `--show` | Show the mixer, never close it |
+| `--quit` | Quit the running mixer |
+| `--lang en` | Use this language for this start: `en`, `de`, `es`, `fr` or `pt` |
+| `--screenshots <folder> [demo] [light] [2x]` | Write pictures of every page. `demo` uses made-up devices and works without SteelSeries GG |
 | `--measure <seconds> <file>` | Measure CPU time and memory, see below |
 
 ## How it works
 
-SteelSeries GG writes the address of its local service to `%ProgramData%\SteelSeries\GG\coreProps.json`. Tonpult asks that service where Sonar is and then sends Sonar the same kind of commands its own mixer uses. Device names, device volume and the level meter come from the Windows audio interface (Core Audio).
+SteelSeries GG writes the address of its local service to `%ProgramData%\SteelSeries\GG\coreProps.json`. The mixer asks that service where Sonar is and then sends Sonar the same kind of commands its own mixer uses. Device names, device volume and the level meter come from the Windows audio interface (Core Audio).
 
-- Everything stays on your PC. Tonpult only connects to the PC it runs on (`127.0.0.1`) and refuses any other address.
+- Everything stays on your PC. The mixer only connects to the PC it runs on (`127.0.0.1`) and refuses any other address. The one exception is the **Visit website** button, which opens scalpello.de in your browser.
 - The level meter reads the peak value Windows already calculates. Nothing is recorded.
-- When you switch a device, Tonpult also checks that Sonar's virtual devices are still the default in Windows. Driver updates sometimes change that. If so, it sets them back.
-- An open SteelSeries window does not notice changes made by other programs. To keep its faders in sync, Tonpult moves Sonar's virtual device by 0.2 % and back, which makes Sonar report the new state. After a preset change it asks the SteelSeries app to load Sonar's state again.
-- On disk it only writes `device-order.txt` and `errors.log` in `%LOCALAPPDATA%\Tonpult`. In the registry it only writes the autostart entry, and only if you turn it on.
+- When you switch a device, the mixer also checks that Sonar's virtual devices are still the default in Windows. Driver updates sometimes change that. If so, it sets them back.
+- An open SteelSeries window does not notice changes made by other programs. To keep its faders in sync, the mixer moves Sonar's virtual device by 0.2 % and back, which makes Sonar report the new state. After a preset change it asks the SteelSeries app to load Sonar's state again.
+- On disk it only writes `settings.txt`, `device-order.txt` and `errors.log` in `%LOCALAPPDATA%\SonarMixer`. In the registry it only writes the autostart entry, and only if you turn it on.
+- The SteelSeries logo on the first page of the intro is read from the SteelSeries GG on your PC while the mixer runs. No file from SteelSeries is part of this project.
 
 ## What it costs
 
-Measured with `Tonpult.exe --measure 20 result.txt` on a Ryzen 7 5700X with Windows 11:
+Measured with `SonarMixer.exe --measure 10 result.txt` on a Ryzen 7 5700X with Windows 11:
 
 | | CPU | Memory |
 | --- | --- | --- |
-| Window closed | below 0.1 % of one core | 64 MB committed, 5 to 15 MB of it in RAM |
-| Window open, silence | about 1.3 % of one core | 64 MB committed, about 78 MB in RAM including shared Windows files |
-| Window open, audio playing | about 2.2 % of one core | the same |
+| Mixer closed | below 0.1 % of one core | 64 MB committed, about 5 MB of it in RAM |
+| Mixer open | about 2 % of one core | 64 MB committed, about 79 MB in RAM including shared Windows files |
 
-A few seconds after the window closes, no timer is running any more and Tonpult just waits for a click. Only when Sonar cannot be reached does it keep trying, every five seconds for up to five minutes. The window is drawn by the processor and not by the graphics card.
+A few seconds after the mixer closes, no timer is running any more and it just waits for a click. Only when Sonar cannot be reached does it keep trying, every five seconds for up to five minutes. The intro and the confetti only draw while they move. The window is drawn by the processor and not by the graphics card.
 
 ## Limits
 
-- It has been tested on one PC so far. If something looks wrong on yours, please open an issue. `%LOCALAPPDATA%\Tonpult\errors.log` helps, but read through it before you post it.
-- Sonar's local interface is not documented by SteelSeries. An update of SteelSeries GG can break Tonpult at any time.
+- It has been tested on one PC so far. If something looks wrong on yours, please open an issue. `%LOCALAPPDATA%\SonarMixer\errors.log` helps, but read through it before you post it.
+- Sonar's local interface is not documented by SteelSeries. An update of SteelSeries GG can break the mixer at any time.
 - Classic mode only, and one output for all channels. To send each channel to a different device, use the SteelSeries app.
+- The Spanish, French and Portuguese texts have not been checked by native speakers yet. Corrections are welcome.
 
 ## The source code
 
-Names and comments are in German. A small dictionary: *Ausgang* output, *Eingang* input, *Laut* volume, *Stumm* mute, *Regler* fader, *Pegel* level, *Spalte* column, *Kachel* tile, *Zeichen* icon.
+Names and comments are in German. A small dictionary: *Ausgang* output, *Eingang* input, *Laut* volume, *Stumm* mute, *Regler* fader, *Pegel* level, *Spalte* column, *Kachel* tile, *Zeichen* icon, *Einstellungen* settings, *Willkommen* welcome.
 
 | File | Content |
 | --- | --- |
 | `src/Programm.cs` | Window, tray icon, menu, startup |
 | `src/Ton.cs` | Sonar's local interface and Windows Core Audio |
-| `src/Fenster.xaml` | Layout and styles of the window |
-| `src/Texte.cs` | All texts, English and German |
+| `src/Fenster.xaml` | Layout and styles of the mixer |
+| `src/Einstellungen.cs` | Settings, the colors of both themes, the keyboard shortcut |
+| `src/Willkommen.xaml`, `src/Willkommen.cs` | The intro and its four pages |
+| `src/Feier.cs` | The face and the confetti on the last page |
+| `src/Texte.cs` | All texts in five languages |
 | `src/Zeichen.cs` | The icons |
 | `src/Json.cs` | A small JSON reader, so the large .NET one does not have to be loaded |
 | `src/Probe.cs` | The `--measure` run |
+
+## Who made this
+
+I'm Nurettin Öcel, founder of [Scalpello](https://scalpello.de/), an IT and design agency. I had to open SteelSeries GG every single time I wanted to switch devices, and it really annoyed me. So I built my own little mixer, and now I'm sharing it with you.
 
 ## Related projects
 
@@ -120,6 +151,6 @@ Names and comments are in German. A small dictionary: *Ausgang* output, *Eingang
 
 ## License
 
-The code and the icons are under the [MIT License](LICENSE). The typeface is a modified version of [Inter](https://github.com/rsms/inter) under the [SIL Open Font License](src/schrift/OFL.txt), see [src/schrift/README.md](src/schrift/README.md).
+The code and the icons are under the [MIT License](LICENSE). The typeface is a modified version of [Inter](https://github.com/rsms/inter) under the [SIL Open Font License](src/schrift/OFL.txt), see [src/schrift/README.md](src/schrift/README.md). The photo `src/foto.jpg` shows the author and is not part of the MIT License. If you publish your own version, please replace it.
 
-Layout and colors follow Sonar's mixer so the window feels familiar next to it. Tonpult is an independent project. It is not made, supported or endorsed by SteelSeries. SteelSeries and the names of its products belong to SteelSeries ApS.
+Layout and colors follow Sonar's mixer so the window feels familiar next to it. This is an independent project. It is not made, supported or endorsed by SteelSeries. SteelSeries and the names of its products belong to SteelSeries ApS.
