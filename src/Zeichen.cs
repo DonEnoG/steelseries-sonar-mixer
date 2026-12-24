@@ -44,6 +44,7 @@ namespace SonarMixer
         // Einstellungen und Startbildschirm: zurueck, weiter, schliessen, der kleine Pfeil der Taskleiste, Mauszeiger, das Laecheln, die Bahnen im Programmsymbol.
         public static readonly Geometry Links = G("M7 1L3 5L7 9"), Rechts = G("M3 1L7 5L3 9"), Unten = G("M1 1L5 5L9 1");   // 10 x 10, Linie 1.4
         public static readonly Geometry Kreuz = G("M1 1L9 9M9 1L1 9");   // 10 x 10, Linie 1.4
+        public static readonly Geometry Plus = G("M5 1V9M1 5H9"), Minus = G("M1 5H9");   // 10 x 10, Linie 1.4
         public static readonly Geometry Winkel = G("M1 5L5 1L9 5");   // 10 x 6, Linie 1.4
         public static readonly Geometry Zeiger = G("M1 1V14.6L4.4 11.6L6.6 16.8L9 15.8L6.8 10.7H11.2z");   // 12 x 18, Flaeche und Linie 1
         public static readonly Geometry Laecheln = G("M19 37C22 46.7 42 46.7 45 37");   // 64 x 64, Linie 4

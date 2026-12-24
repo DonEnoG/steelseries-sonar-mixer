@@ -12,6 +12,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Win32;
 
 namespace SonarMixer
 {
@@ -29,7 +30,7 @@ namespace SonarMixer
     {
         public string Id = "", Name = "", Detail = "";
         public int Form;              // 1 Lautsprecher, 3 Kopfhoerer, 4 Mikrofon, 5 Headset
-        public bool Aktiv = true;
+        public bool Aktiv = true, Eigen;     // Eigen: jemand hat ihm in Windows einen eigenen Namen gegeben
         public double Laut = -1;     // Windows-Lautstaerke 0 bis 1, nur beim gewaehlten Geraet gelesen
         public string Voll { get { return Detail == "" ? Name : Name + " (" + Detail + ")"; } }
     }
@@ -191,11 +192,23 @@ namespace SonarMixer
         public static void Ausgang(string id)
         {
             string z = Uri.EscapeDataString(id);
-            var w = WegeLesen(Mit("PUT", "classicRedirections/render/deviceId/" + z));
-            foreach (var k in Kanaele) if (!Gleich(w, k, id)) Mit("PUT", "classicRedirections/" + k + "/deviceId/" + z);
-            w = WegeLesen(Mit("GET", "classicRedirections"));
-            foreach (var k in Kanaele) if (!Gleich(w, k, id)) throw new SonarFehlt(Grund.Fehler, k + " stayed on the previous output");
+            Lauter.Umziehen(id, () =>
+            {
+                var w = WegeLesen(Mit("PUT", "classicRedirections/render/deviceId/" + z));
+                foreach (var k in Kanaele) if (!Gleich(w, k, id)) Mit("PUT", "classicRedirections/" + k + "/deviceId/" + z);
+                w = WegeLesen(Mit("GET", "classicRedirections"));
+                foreach (var k in Kanaele) if (!Gleich(w, k, id)) throw new SonarFehlt(Grund.Fehler, k + " stayed on the previous output");
+            });
             WinTon.StandardSichern(0);
+        }
+
+        // Fuer Lauter.cs: das Geraet jedes Kanals. In "grund" kommt dazu, wie laut die gewaehlte Voreinstellung den Kanal selbst macht (in dB, beim Chat gibt es das nicht).
+        // Im Streamer-Modus geht jeder Kanal auf zwei Geraete, auch in den Stream. Dort wird nichts lauter gemacht, deshalb gibt es dann keine Geraete.
+        public static string[] Lage(double[] grund)
+        {
+            bool classic = Mit("GET", "mode/").IndexOf("classic", StringComparison.OrdinalIgnoreCase) >= 0; var w = WegeLesen(Mit("GET", "classicRedirections"));
+            foreach (var o in Feld(Json(Mit("GET", "configs/selected"))).Select(Obj)) { int i = Array.IndexOf(Rollen, Text(o, "virtualAudioDevice")); if (i == 0 || i == 2 || i == 3) grund[i] = Zahl(Obj(Wert(o, "data")), "generalGain"); }
+            return Kanaele.Select(k => classic && w.ContainsKey(k) ? w[k] : "").ToArray();
         }
 
         public static void Eingang(string id)
@@ -374,6 +387,8 @@ namespace SonarMixer
     public static class WinTon
     {
         [DllImport("ole32.dll")] static extern int PropVariantClear(ref Inhalt v);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, EntryPoint = "LoadLibraryExW")] static extern IntPtr LoadLibraryEx(string datei, IntPtr nichts, int wie);       // 0x802: nur zum Lesen, und nur aus dem Windows-Ordner
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "LoadStringW")] static extern int LoadString(IntPtr d, int nr, StringBuilder text, int platz);
 
         static readonly Schluessel KName = new Schluessel("a45c254e-df1c-4efd-8020-67d146a850e0", 2);
         static readonly Schluessel KKlammer = new Schluessel("b3f8fa53-0004-438e-9003-51a46e139bfc", 6);
@@ -387,11 +402,20 @@ namespace SonarMixer
             PropVariantClear(ref v); return r ?? "";
         }
 
+        // Die Namen, die Windows und die Treiber von sich aus vergeben, etwa "Lautsprecher", in der Sprache dieses PCs: ein Teil steht in der Registry, die anderen in dem Windows-Dienst, der die Geraete anlegt.
+        static readonly Lazy<HashSet<string>> vonWindows = new Lazy<HashSet<string>>(() =>
+        {
+            var h = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\MediaCategories")) if (k != null) foreach (var n in k.GetSubKeyNames()) using (var e = k.OpenSubKey(n)) h.Add(e == null ? "" : e.GetValue("Name") as string ?? "");
+            var d = LoadLibraryEx("AudioEndpointBuilder.dll", IntPtr.Zero, 0x802); var t = new StringBuilder(260); for (int i = 102; i <= 114; i++) if (LoadString(d, i, t, t.Capacity) > 0) h.Add(t.ToString());
+            return h;
+        });
+
         static Geraet Lesen(IGeraet d)
         {
             var g = new Geraet(); int z; d.GetId(out g.Id); d.GetState(out z); g.Aktiv = z == 1;
             IEigenschaften s; if (d.OpenPropertyStore(0, out s) != 0) return g;
-            g.Name = Text(s, KName); g.Detail = Text(s, KKlammer); int.TryParse(Text(s, KForm), out g.Form);
+            g.Name = Text(s, KName); g.Detail = Text(s, KKlammer); g.Eigen = !vonWindows.Value.Contains(g.Name); int.TryParse(Text(s, KForm), out g.Form);
             Marshal.ReleaseComObject(s);
             return g;
         }
@@ -412,7 +436,7 @@ namespace SonarMixer
         // gilt das Gemerkte sofort als veraltet (Frisch). Nur die Anzeige nutzt das. Beim Umstellen fragt das Programm Windows weiter jedes Mal frisch.
         static readonly List<Geraet>[] gemerkt = new List<Geraet>[2]; static readonly int[] gemerktUm = new int[2];
         public static void Frisch() { lock (gemerkt) gemerkt[0] = gemerkt[1] = null; }
-        static Geraet Kopie(Geraet g) { return new Geraet { Id = g.Id, Name = g.Name, Detail = g.Detail, Form = g.Form, Aktiv = g.Aktiv, Laut = g.Laut }; }
+        static Geraet Kopie(Geraet g) { return new Geraet { Id = g.Id, Name = g.Name, Detail = g.Detail, Form = g.Form, Aktiv = g.Aktiv, Eigen = g.Eigen, Laut = g.Laut }; }
 
         static List<Geraet> Gemerkt(IListe l, int richtung)
         {

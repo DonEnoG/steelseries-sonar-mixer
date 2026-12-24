@@ -16,7 +16,8 @@ Sonar still does all the audio work. The mixer only operates it. It is an indepe
 - Switches the microphone and your favorite mic presets. Each preset shows the same icon as in the SteelSeries app.
 - Has a master fader, a mic fader and two mute buttons, with a live level meter. The faders stay in sync with the ones in the SteelSeries app, in both directions.
 - Tells you when the selected device is unplugged, or when the channels are spread over different devices.
-- Shows the volume Windows has stored for the device. Click the number to type a new one.
+- Goes louder than 100 %. If your headphones are too quiet even at full volume, press the **+** next to the device, up to 200 %. The mixer remembers this for each device, so your other headphones stay as they are.
+- Hides devices you never use, such as a monitor without speakers. Right-click one in the list.
 - Opens and closes with a click on its tray icon, with a keyboard shortcut of your choice, or when `SonarMixer.exe` is started again. So you can also put it on a mouse or keyboard button.
 - Comes in a dark and a light theme.
 - Speaks English, German, Spanish, French and Portuguese. It follows the language of Windows, and you can change it in the settings.
@@ -39,7 +40,7 @@ Sonar still does all the audio work. The mixer only operates it. It is an indepe
 
 The file is not code-signed, so Windows may show a [SmartScreen warning](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation) on the first start. If you would rather not run a downloaded exe, build it yourself. It takes a few seconds and needs no extra tools.
 
-To remove it, turn off **Start with Windows**, right-click the tray icon, choose **Quit mixer** and delete the exe and the folder `%LOCALAPPDATA%\SonarMixer`.
+To remove it, turn off **Start with Windows**, right-click the tray icon, choose **Quit mixer** and delete the exe and the folder `%LOCALAPPDATA%\SonarMixer`. Quitting it first matters if a device is above 100 %: that is when Sonar gets its normal volume back.
 
 <p align="center">
   <img src="docs/intro.png" width="300" alt="The first page of the intro">
@@ -68,7 +69,9 @@ The address the *Idea or problem* page sends to is built into the download but i
 | Arrow keys right after opening | Master volume |
 | Click a device or preset | Unfold the list |
 | Drag a device in the list | Change the order, the mixer remembers it |
-| Click the percentage | Type the Windows volume of that device |
+| Right-click a device in the list | Hide it, or show the hidden ones again |
+| **+** and **−** next to the output | Volume of that device in steps of 5 %, up to 200 %. Hold the button to keep going |
+| Click the percentage | Type the volume of that device |
 | `Esc` or a click elsewhere | Close |
 
 ## Settings
@@ -104,9 +107,10 @@ SteelSeries GG writes the address of its local service to `%ProgramData%\SteelSe
 - Your audio settings stay on your PC. To control Sonar, the mixer only connects to the PC it runs on (`127.0.0.1`) and refuses any other address.
 - There are two things that reach the internet, and both only happen when you press a button. **Start a project** opens scalpello.de in your browser. **Send** on the page *Idea or problem* sends the developer what you wrote there, what you put into the reply field, and the version and language of the mixer. It arrives in a Discord channel. Nothing else is sent, and nothing is sent in the background.
 - The level meter reads the peak value Windows already calculates. Nothing is recorded.
+- Up to 100 %, the number next to the device is its Windows volume. Above that, Windows stays at 100 % and the mixer turns up the gain that Sonar has in every channel, the same one its presets use. 200 % means 10 dB more, which sounds about twice as loud. After that comes a limiter (Sonar's own, or the one in Windows for Chat), so quiet sounds get louder and loud ones do not crackle. When Sonar changes the gain itself, for example with another preset, the mixer adds the extra volume again. When you quit the mixer, Sonar gets its own values back.
 - When you switch a device, the mixer also checks that Sonar's virtual devices are still the default in Windows. Driver updates sometimes change that. If so, it sets them back.
 - An open SteelSeries window does not notice changes made by other programs. To keep its faders in sync, the mixer moves Sonar's virtual device by 0.2 % and back, which makes Sonar report the new state. After a preset change it asks the SteelSeries app to load Sonar's state again.
-- On disk it only writes `settings.txt`, `device-order.txt`, `preset-icons.txt` and `errors.log` in `%LOCALAPPDATA%\SonarMixer`. In the registry it only writes the autostart entry, and only if you turn it on.
+- On disk it only writes `settings.txt`, `device-order.txt`, `preset-icons.txt` and `errors.log` in `%LOCALAPPDATA%\SonarMixer`. In the registry it only writes the autostart entry, and only if you turn it on. The gain above 100 % goes through Sonar's own driver, which keeps it with its other settings.
 - The SteelSeries logo on the first page of the intro and the icons of the mic presets are read from the SteelSeries GG on your PC while the mixer runs. The preset icons are remembered in `preset-icons.txt` so the large SteelSeries file is only read again after an update. If they cannot be found, a preset shows its first letter instead. No file from SteelSeries is part of this project.
 
 ## What it costs
@@ -125,16 +129,18 @@ A few seconds after the mixer closes, no timer is running any more and it just w
 - It has been tested on one PC so far. If something looks wrong on yours, please open an issue. `%LOCALAPPDATA%\SonarMixer\errors.log` helps, but read through it before you post it.
 - Sonar's local interface is not documented by SteelSeries. An update of SteelSeries GG can break the mixer at any time.
 - Classic mode only, and one output for all channels. To send each channel to a different device, use the SteelSeries app.
+- Volume above 100 % only lasts while the mixer is running, in the background is enough. It helps most with quiet sounds: voices, footsteps, films. Music that is already mastered loud only gets a little louder. If the mixer cannot find Sonar's gain on your PC, there is no **+**.
 - The Spanish, French and Portuguese texts have not been checked by native speakers yet. Corrections are welcome.
 
 ## The source code
 
-Names and comments are in German. A small dictionary: *Ausgang* output, *Eingang* input, *Laut* volume, *Stumm* mute, *Regler* fader, *Pegel* level, *Spalte* column, *Kachel* tile, *Zeichen* icon, *Bildchen* small picture, *Rückmeldung* feedback, *Einstellungen* settings, *Willkommen* welcome.
+Names and comments are in German. A small dictionary: *Ausgang* output, *Eingang* input, *Laut* volume, *Lauter* louder, *Stumm* mute, *Regler* fader, *Pegel* level, *Spalte* column, *Kachel* tile, *Zeichen* icon, *Bildchen* small picture, *Rückmeldung* feedback, *Einstellungen* settings, *Willkommen* welcome.
 
 | File | Content |
 | --- | --- |
 | `src/Programm.cs` | Window, tray icon, menu, startup |
 | `src/Ton.cs` | Sonar's local interface and Windows Core Audio |
+| `src/Lauter.cs` | Louder than 100 %: Sonar's gain, remembered for each device |
 | `src/Fenster.xaml` | Layout and styles of the mixer |
 | `src/Einstellungen.cs` | Settings, the colors of both themes, the keyboard shortcuts |
 | `src/Willkommen.xaml`, `src/Willkommen.cs` | The intro and its four pages |

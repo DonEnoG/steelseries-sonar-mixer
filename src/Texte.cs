@@ -51,6 +51,11 @@ namespace SonarMixer
         public static string GeraetWaehlen { get { return T("Choose a device …", "Ein Gerät wählen …", "Elige un dispositivo…", "Choisir un périphérique…", "Escolha um dispositivo…"); } }
         public static string NichtVerbunden { get { return T("{0} is not connected.", "{0} ist nicht verbunden.", "{0} no está conectado.", "{0} n'est pas connecté.", "{0} não está conectado."); } }
 
+        public static string LauterTipp { get { return T("Louder, up to 200%. For this device only.", "Lauter, bis 200 %. Gilt nur für dieses Gerät.", "Más alto, hasta el 200 %. Solo para este dispositivo.", "Plus fort, jusqu'à 200 %. Seulement pour cet appareil.", "Mais alto, até 200%. Só para este dispositivo."); } }
+        public static string Ausblenden { get { return T("Hide", "Ausblenden", "Ocultar", "Masquer", "Ocultar"); } }
+        public static string RechtsAusblenden { get { return T("Right-click to hide", "Rechtsklick: ausblenden", "Clic derecho para ocultar", "Clic droit pour masquer", "Clique direito para ocultar"); } }
+        public static string WiederZeigen { get { return T("Show hidden devices ({0})", "Ausgeblendete wieder zeigen ({0})", "Mostrar los ocultos ({0})", "Afficher les appareils masqués ({0})", "Mostrar os ocultos ({0})"); } }
+
         // ---- Einstellungen
         public static string Einstellungen { get { return T("Settings", "Einstellungen", "Ajustes", "Réglages", "Configurações"); } }
         public static string EinstellungenKopf { get { return Einstellungen.ToUpper(CultureInfo.InvariantCulture); } }
@@ -146,8 +151,10 @@ namespace SonarMixer
         // ---- Namen fuer Vorleseprogramme
         public static string LautMaster { get { return T("Master volume", "Lautstärke Master", "Volumen master", "Volume master", "Volume master"); } }
         public static string LautMikro { get { return T("Mic volume", "Lautstärke Mikro", "Volumen del micrófono", "Volume du micro", "Volume do microfone"); } }
-        public static string ZahlGeraet { get { return T("Device volume in Windows", "Geräte-Lautstärke in Windows", "Volumen del dispositivo en Windows", "Volume du périphérique dans Windows", "Volume do dispositivo no Windows"); } }
+        public static string ZahlGeraet { get { return T("Device volume", "Lautstärke des Geräts", "Volumen del dispositivo", "Volume du périphérique", "Volume do dispositivo"); } }
         public static string ZahlMikro { get { return T("Mic volume in Windows", "Mikro-Lautstärke in Windows", "Volumen del micrófono en Windows", "Volume du micro dans Windows", "Volume do microfone no Windows"); } }
+        public static string Lauter { get { return T("Louder", "Lauter", "Más alto", "Plus fort", "Mais alto"); } }
+        public static string Leiser { get { return T("Quieter", "Leiser", "Más bajo", "Moins fort", "Mais baixo"); } }
         public static string VoreinstellungMikro { get { return T("Mic preset", "Voreinstellung Mikro", "Preajuste del micrófono", "Préréglage du micro", "Predefinição do microfone"); } }
         public static string ArtAusgang { get { return T("Output", "Ausgang", "Salida", "Sortie", "Saída"); } }
         public static string ArtMikrofon { get { return T("Microphone", "Mikrofon", "Micrófono", "Microphone", "Microfone"); } }

@@ -26,11 +26,14 @@ namespace SonarMixer
             try { if (File.Exists(Datei)) foreach (var z in File.ReadAllLines(Datei)) { int i = z.IndexOf('='); if (i > 0) d[z.Substring(0, i).Trim()] = z.Substring(i + 1).Trim(); } } catch (Exception e) { Steuerung.Protokoll(e); }
             return d;
         }
-        public static string Holen(string name) { string v; return alles.TryGetValue(name, out v) ? v : ""; }
+        public static string Holen(string name) { string v; lock (alles) return alles.TryGetValue(name, out v) ? v : ""; }
         public static void Setzen(string name, string wert)
         {
-            alles[name] = wert;
-            try { Directory.CreateDirectory(Path.GetDirectoryName(Datei)); File.WriteAllLines(Datei, alles.Select(p => p.Key + "=" + p.Value)); } catch (Exception e) { Steuerung.Protokoll(e); }
+            lock (alles)
+            {
+                alles[name] = wert;
+                try { Directory.CreateDirectory(Path.GetDirectoryName(Datei)); File.WriteAllLines(Datei, alles.Select(p => p.Key + "=" + p.Value)); } catch (Exception e) { Steuerung.Protokoll(e); }
+            }
         }
     }
 

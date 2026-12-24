@@ -95,7 +95,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="t:Reihe">
             <Border x:Name="Grund" Background="{DynamicResource fReihe}">
-              <DockPanel x:Name="Platz" Margin="0,0,39,0">
+              <DockPanel x:Name="Platz" Margin="{TemplateBinding Rand}">
                 <Grid x:Name="Kette" DockPanel.Dock="Left" Width="16" Height="16" Margin="8,0,0,0">
                   <Viewbox x:Name="Zu" Width="13" Height="8" HorizontalAlignment="Right"><Canvas Width="14" Height="8"><Path Data="{x:Static t:Zeichen.Kette}" Stroke="{DynamicResource fGruen}" StrokeThickness="1.3" Style="{StaticResource Linie}"/></Canvas></Viewbox>
                   <Canvas x:Name="Offen" Width="14" Height="12" Visibility="Collapsed"><Path Data="{x:Static t:Zeichen.Getrennt}" Stroke="{DynamicResource fLeise}" StrokeThickness="1.3" Style="{StaticResource Linie}"/></Canvas>
@@ -146,6 +146,29 @@
         <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource fText}"/></Trigger>
         <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Foreground" Value="{DynamicResource fText}"/></Trigger>
       </Style.Triggers>
+    </Style>
+
+    <!-- Plus und Minus neben der Prozentzahl: ein Klick 5 %, gedrueckt halten geht auch -->
+    <Style x:Key="PlusMinus" TargetType="RepeatButton">
+      <Setter Property="Width" Value="28"/>
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Delay" Value="400"/><Setter Property="Interval" Value="90"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Fokus}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RepeatButton">
+            <Grid Background="Transparent">
+              <Border x:Name="G" Width="18" Height="18" Background="{DynamicResource fFeld}" CornerRadius="4"/>
+              <Canvas Width="10" Height="10"><Path x:Name="P" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{DynamicResource fLeise}" StrokeThickness="1.4" Style="{StaticResource Linie}"/></Canvas>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="G" Property="Background" Value="{DynamicResource fAuswahl}"/><Setter TargetName="P" Property="Stroke" Value="{DynamicResource fText}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="P" Property="Opacity" Value="0.35"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
 
     <!-- Eintrag in der Geraeteliste -->
@@ -549,6 +572,8 @@
           </Border>
           <t:Reihe x:Name="AusWahl" Grid.Row="3" Kette="1" Style="{StaticResource GeraeteReihe}"/>
           <TextBox x:Name="AusZahl" Grid.Row="3" Style="{StaticResource Prozent}"/>
+          <RepeatButton x:Name="AusMinus" Grid.Row="3" Margin="0,0,55,0" Style="{StaticResource PlusMinus}" Tag="{x:Static t:Zeichen.Minus}" AutomationProperties.Name="{Binding Path=(t:Texte.Leiser)}"/>
+          <RepeatButton x:Name="AusPlus" Grid.Row="3" Style="{StaticResource PlusMinus}" Tag="{x:Static t:Zeichen.Plus}" ToolTip="{Binding Path=(t:Texte.LauterTipp)}" AutomationProperties.Name="{Binding Path=(t:Texte.Lauter)}"/>
           <Border x:Name="AusFlaeche" Grid.Row="4" Background="{DynamicResource fFeld}" CornerRadius="0,0,4,4">
             <StackPanel Margin="0,24,0,0">
               <t:Regler x:Name="AusLaut" Width="44" Height="170" FocusVisualStyle="{StaticResource Fokus}"/>

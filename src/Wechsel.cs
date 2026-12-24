@@ -43,7 +43,7 @@ namespace SonarMixer
         // Der eine Ausgang, ueber den alles laeuft. "": keiner, oder die Kanaele sind verteilt.
         static string EinAusgang(Stand s) { var l = Sonar.Kanaele.Select(k => { string v; return s.Wege.TryGetValue(k, out v) ? v : ""; }).Distinct(StringComparer.OrdinalIgnoreCase).ToList(); return l.Count == 1 ? l[0] : ""; }
         static void GeraetMerken(Stand s) { string id = EinAusgang(s); if (s.Ausgaenge.Any(g => g.Aktiv && string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase))) Wechsel.Merken(id); }
-        IEnumerable<Geraet> Sortiert(Stand s) { return s.Ausgaenge.OrderBy(g => { int i = ordnung.IndexOf(g.Id); return i < 0 ? 999 : i; }); }
+        IEnumerable<Geraet> Sortiert(Stand s) { return s.Ausgaenge.Where(g => !aus.Versteckt.Contains(g.Voll)).OrderBy(g => { int i = ordnung.IndexOf(g.Id); return i < 0 ? 999 : i; }); }
 
         async void Wechseln()
         {

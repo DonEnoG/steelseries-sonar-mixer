@@ -30,8 +30,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Mixer for SteelSeries Sonar")]
 [assembly: AssemblyProduct("Mixer for SteelSeries Sonar")]
 [assembly: AssemblyDescription("Unofficial tray mixer for SteelSeries Sonar")]
-[assembly: AssemblyVersion("1.4.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyFileVersion("1.5.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace SonarMixer
@@ -126,13 +126,14 @@ namespace SonarMixer
     public sealed class Reihe : Schaltknopf
     {
         public static readonly DependencyProperty TitelProperty = Dp.Neu<string, Reihe>("Titel", ""), KurzProperty = Dp.Neu<string, Reihe>("Kurz", ""), BildProperty = Dp.Neu<Geometry, Reihe>("Bild", null), FarbeProperty = Dp.Neu<Brush, Reihe>("Farbe", Brushes.Transparent),
-            KetteProperty = Dp.Neu<int, Reihe>("Kette", 0), FehltProperty = Dp.Neu<bool, Reihe>("Fehlt", false);
+            KetteProperty = Dp.Neu<int, Reihe>("Kette", 0), FehltProperty = Dp.Neu<bool, Reihe>("Fehlt", false), RandProperty = Dp.Neu<Thickness, Reihe>("Rand", new Thickness(0, 0, 39, 0));
         public string Titel { get { return (string)GetValue(TitelProperty); } set { SetValue(TitelProperty, value); } }
         public string Kurz { get { return (string)GetValue(KurzProperty); } set { SetValue(KurzProperty, value); } }       // der Buchstabe auf der Kachel, wenn es kein Bildchen gibt
         public Geometry Bild { get { return (Geometry)GetValue(BildProperty); } set { SetValue(BildProperty, value); } }       // das Bildchen auf der Kachel, dasselbe wie in SteelSeries
         public Brush Farbe { get { return (Brush)GetValue(FarbeProperty); } set { SetValue(FarbeProperty, value); } }
         public int Kette { get { return (int)GetValue(KetteProperty); } set { SetValue(KetteProperty, value); } }   // 0 keine, 1 alle Kanaele zusammen, 2 verschieden
         public bool Fehlt { get { return (bool)GetValue(FehltProperty); } set { SetValue(FehltProperty, value); } }
+        public Thickness Rand { get { return (Thickness)GetValue(RandProperty); } set { SetValue(RandProperty, value); } }       // rechts bleibt Platz fuer die Prozentzahl, Plus und Minus
     }
 
     // Ein Eintrag in einer aufgeklappten Liste.
@@ -179,8 +180,8 @@ namespace SonarMixer
     // Eine Spalte im Mixer: MASTER (alle Ausgaenge zusammen) oder MIKRO.
     sealed class Spalte
     {
-        public bool Mikro; public Regler Laut; public Stummknopf Stumm; public TextBox Zahl; public Reihe Wahl; public StackPanel Liste; public Pumpe Pumpe;
-        public string Sig = "", GeraetId = ""; public int GeraetLaut = -1; public double Pegel; public volatile int Wunsch;
+        public bool Mikro; public Regler Laut; public Stummknopf Stumm; public TextBox Zahl; public RepeatButton Plus, Minus; public Reihe Wahl; public StackPanel Liste; public Pumpe Pumpe, ZahlPumpe;
+        public string Sig = "", GeraetId = ""; public int GeraetLaut = -1; public double Pegel; public volatile int Wunsch; public volatile string ZahlId; public HashSet<string> Versteckt;
     }
 
     sealed partial class Steuerung
@@ -228,8 +229,10 @@ namespace SonarMixer
 
         Spalte SpalteBauen(string n, bool mikro)
         {
-            var p = new Spalte { Mikro = mikro, Laut = F<Regler>(n + "Laut"), Stumm = F<Stummknopf>(n + "Stumm"), Zahl = F<TextBox>(n + "Zahl"), Wahl = F<Reihe>(n + "Wahl"), Liste = F<StackPanel>(n + "Liste") };
+            var p = new Spalte { Mikro = mikro, Laut = F<Regler>(n + "Laut"), Stumm = F<Stummknopf>(n + "Stumm"), Zahl = F<TextBox>(n + "Zahl"), Wahl = F<Reihe>(n + "Wahl"), Liste = F<StackPanel>(n + "Liste"), Versteckt = new HashSet<string>(Merkzettel.Holen(VerstecktName(mikro)).Split('\t').Where(x => x != "")) };
             p.Pumpe = new Pumpe(v => Sonar.Laut(mikro, v / 100), e => Melden(Texte.LautFehler, e), () => aenderung++);
+            p.ZahlPumpe = new Pumpe(v => { if (mikro) WinTon.LautSetzen(p.ZahlId, v / 100); else Lauter.Setzen(p.ZahlId, (int)v); }, e => Melden(Texte.LautFehler, e), () => { aenderung++; Auffrischen(true); });
+            if (!mikro) { p.Plus = F<RepeatButton>("AusPlus"); p.Minus = F<RepeatButton>("AusMinus"); p.Plus.Click += (o, e) => ZahlSetzen(p, (p.GeraetLaut / 5 + 1) * 5); p.Minus.Click += (o, e) => ZahlSetzen(p, (p.GeraetLaut - 1) / 5 * 5); Stufen(p); }
             p.Laut.Gezogen += v => LautGeaendert(p, v); p.Stumm.Click += (o, e) => StummSetzen(p, p.Stumm.IsChecked == true);
             F<FrameworkElement>(n + "Flaeche").PreviewMouseWheel += (o, e) => p.Laut.Rad(e);
             Klappbar(p.Wahl, n + "Klappe", p.Liste); Sortierbar(p); ZahlFeld(p); return p;
@@ -262,7 +265,7 @@ namespace SonarMixer
             wurzel.Opacity = 0; w.ShowActivated = false; w.Left = -20000; w.Top = -20000; w.Show(); w.Hide(); w.ShowActivated = true;
 
             Warten(@"Local\SonarMixer.Zeigen", Zeigen); Warten(@"Local\SonarMixer.Umschalten", VonAussen); Warten(@"Local\SonarMixer.Wechseln", Wechseln); Warten(@"Local\SonarMixer.Ende", Beenden);
-            Auffrischen();
+            Auffrischen(); Lauter.Start();
             if (gleichZeigen) Zeigen(); else Speicher();
         }
         Willkommen willkommen;
@@ -461,7 +464,7 @@ namespace SonarMixer
             liest = false;
             if (fehler != null) Protokoll(fehler);
             if (s == null) { sonarMikro = ""; Hinweis(g); }
-            else if (nr == aenderung && sendet == 0) { GeraetMerken(s); Anwenden(s); }       // sonst gerade selbst umgestellt, der gelesene Stand ist schon alt
+            else if (nr == aenderung && sendet == 0) { if (stand == null) Lauter.Wecken(); GeraetMerken(s); Anwenden(s); }       // sonst gerade selbst umgestellt, der gelesene Stand ist schon alt
             if (nochmal) { nochmal = false; Auffrischen(); }
         }
 
@@ -511,18 +514,39 @@ namespace SonarMixer
 
         void SpalteZeigen(Spalte p, List<Geraet> geraete, List<string> wege)
         {
-            var da = geraete.Where(g => g.Aktiv).OrderBy(g => { int i = ordnung.IndexOf(g.Id); return i < 0 ? 999 : i; }).ToList();
+            var alle = geraete.Where(g => g.Aktiv).OrderBy(g => { int i = ordnung.IndexOf(g.Id); return i < 0 ? 999 : i; }).ToList();
+            var da = alle.Where(g => !p.Versteckt.Contains(g.Voll) || wege.Contains(g.Id, StringComparer.OrdinalIgnoreCase)).ToList(); if (da.Count == 0) da = alle;       // nie eine leere Liste, sonst bekaeme man die ausgeblendeten nicht zurueck
             if (!sortiert && Neu(ref p.Sig, string.Join("\n", da.Select(g => g.Id + g.Voll)) + "|"))
             {
                 p.Liste.Children.Clear();
-                foreach (var g in da) { var z = new Eintrag { Style = (Style)w.FindResource("GeraeteEintrag"), Id = g.Id, Titel = g.Voll }; AutomationProperties.SetName(z, g.Voll); z.Click += (o, e) => Umstellen(p, z); p.Liste.Children.Add(z); }
+                foreach (var g in da)
+                {
+                    var z = new Eintrag { Style = (Style)w.FindResource("GeraeteEintrag"), Id = g.Id, Titel = Kurzname(g, da) }; string voll = g.Voll; AutomationProperties.SetName(z, voll); p.Liste.Children.Add(z);
+                    z.Click += (o, e) => Umstellen(p, z); z.ContextMenuOpening += (o, e) => { e.Handled = true; GeraeteMenue(p, z, voll, e.CursorLeft >= 0); };
+                }
             }
             var jetzt = wege.Count == 1 ? geraete.FirstOrDefault(g => string.Equals(g.Id, wege[0], StringComparison.OrdinalIgnoreCase)) : null;
-            foreach (Eintrag z in p.Liste.Children) z.IsChecked = jetzt != null && z.Id == jetzt.Id;
+            foreach (Eintrag z in p.Liste.Children) { z.IsChecked = jetzt != null && z.Id == jetzt.Id; z.ToolTip = AutomationProperties.GetName(z) + (z.IsChecked == true ? "" : "\n" + Texte.RechtsAusblenden); }
             p.Wahl.Kette = p.Mikro ? 0 : wege.Count == 1 ? 1 : 2; p.Wahl.Fehlt = jetzt != null && !jetzt.Aktiv;
-            Beschriften(p.Wahl, wege.Count > 1 ? Texte.Verschiedene : jetzt == null ? Texte.KeinGeraet : p.Wahl.Fehlt ? Texte.GeraetWaehlen : jetzt.Voll, p.Mikro ? Texte.ArtMikrofon : Texte.ArtAusgang);
-            if (p.Wahl.Fehlt) p.Wahl.ToolTip = string.Format(Texte.NichtVerbunden, jetzt.Voll);
-            p.GeraetId = jetzt != null && jetzt.Aktiv ? jetzt.Id : ""; p.GeraetLaut = jetzt != null && jetzt.Aktiv && jetzt.Laut >= 0 ? (int)Math.Round(jetzt.Laut * 100) : -1; ZahlZeigen(p);
+            Beschriften(p.Wahl, wege.Count > 1 ? Texte.Verschiedene : jetzt == null ? Texte.KeinGeraet : p.Wahl.Fehlt ? Texte.GeraetWaehlen : Kurzname(jetzt, da), p.Mikro ? Texte.ArtMikrofon : Texte.ArtAusgang);
+            if (jetzt != null) p.Wahl.ToolTip = p.Wahl.Fehlt ? string.Format(Texte.NichtVerbunden, jetzt.Voll) : jetzt.Voll;
+            string id = jetzt != null && jetzt.Aktiv ? jetzt.Id : ""; if (id == p.GeraetId && p.ZahlPumpe.Laeuft) return;       // die Zahl wird gerade verstellt, der gelesene Wert ist schon alt
+            p.GeraetId = id; p.GeraetLaut = id == "" || jetzt.Laut < 0 ? -1 : p.Mikro ? (int)Math.Round(jetzt.Laut * 100) : Lauter.Prozent(jetzt); ZahlZeigen(p);
+        }
+
+        // Hat jemand seinem Geraet in Windows einen eigenen Namen gegeben, reicht der. Der Zusatz in Klammern (meist der Treiber) steht nur dabei,
+        // wenn man ihn zum Unterscheiden braucht: bei Namen von Windows wie "Lautsprecher", oder wenn zwei Geraete gleich heissen.
+        static string Kurzname(Geraet g, List<Geraet> alle) { return g.Eigen && alle.Count(x => x.Name == g.Name) < 2 ? g.Name : g.Voll; }
+
+        // Rechtsklick auf ein Geraet: ausblenden, oder die ausgeblendeten wieder zeigen. Gemerkt wird der Name. Die Nummer taugt dafuer nicht, Monitore bekommen von der Grafikkarte immer wieder neue.
+        static string VerstecktName(bool mikro) { return mikro ? "hidden-inputs" : "hidden-outputs"; }
+        void GeraeteMenue(Spalte p, Eintrag z, string voll, bool maus)
+        {
+            var m = new ContextMenu { Style = (Style)w.FindResource("Menue"), PlacementTarget = z, Placement = maus ? PlacementMode.MousePoint : PlacementMode.Bottom };
+            Action<string, Action> punkt = (text, tat) => { var x = new MenuItem { Header = text, Style = (Style)w.FindResource("Punkt") }; x.Click += (o, e) => { tat(); Merkzettel.Setzen(VerstecktName(p.Mikro), string.Join("\t", p.Versteckt)); if (stand != null) Anwenden(stand); }; m.Items.Add(x); };
+            if (z.IsChecked != true) punkt(Texte.Ausblenden, () => p.Versteckt.Add(voll));                     // das gewaehlte bleibt immer stehen
+            if (p.Versteckt.Count > 0) punkt(string.Format(Texte.WiederZeigen, p.Versteckt.Count), p.Versteckt.Clear);
+            if (m.Items.Count > 0) m.IsOpen = true;
         }
 
         static bool Neu(ref string alt, string neu) { if (alt == neu) return false; alt = neu; return true; }
@@ -572,7 +596,7 @@ namespace SonarMixer
         {
             Aufklappen(null); if (z.Id == p.GeraetId) return;
             int nr = ++p.Wunsch; string id = z.Id; bool mikro = p.Mikro;
-            p.Wahl.Kette = mikro ? 0 : 1; p.Wahl.Fehlt = false; Beschriften(p.Wahl, z.Titel, mikro ? Texte.ArtMikrofon : Texte.ArtAusgang); p.GeraetId = ""; p.GeraetLaut = -1; ZahlZeigen(p);
+            p.Wahl.Kette = mikro ? 0 : 1; p.Wahl.Fehlt = false; Beschriften(p.Wahl, z.Titel, mikro ? Texte.ArtMikrofon : Texte.ArtAusgang); p.GeraetId = ""; p.GeraetLaut = -1; p.Zahl.Visibility = Visibility.Collapsed;
             Schreiben(string.Format(Texte.NichtErreichbar, z.Titel), () => { if (nr != p.Wunsch) return; if (mikro) Sonar.Eingang(id); else Sonar.Ausgang(id); });   // schnell hintereinander geklickt: nur der letzte zaehlt
         }
 
@@ -595,7 +619,7 @@ namespace SonarMixer
             Schreiben(mikro ? Texte.MikroFehler : Texte.TonFehler, () => Sonar.Stumm(mikro, an));
         }
 
-        // Die Prozentzahl neben dem Geraet: anklicken, Zahl tippen, Eingabetaste.
+        // Die Prozentzahl neben dem Geraet: anklicken, Zahl tippen, Eingabetaste. Bei den Ausgaengen gehen auch Plus und Minus, und ueber 100 % geht es weiter bis 200 % (Lauter.cs).
         void ZahlFeld(Spalte p)
         {
             var t = p.Zahl; bool verwerfen = false;
@@ -606,12 +630,30 @@ namespace SonarMixer
             t.PreviewKeyDown += (o, e) => { if (e.Key == Key.Space) e.Handled = true; if (e.Key != Key.Enter && e.Key != Key.Escape) return; e.Handled = true; verwerfen = e.Key == Key.Escape; wurzel.Focus(); };
             t.LostKeyboardFocus += (o, e) =>
             {
-                int v; string id = p.GeraetId; bool neu = !verwerfen && id != "" && int.TryParse(t.Text, out v) && (v = Math.Min(100, v)) != p.GeraetLaut;
-                if (neu) { v = Math.Min(100, int.Parse(t.Text)); p.GeraetLaut = v; Schreiben(Texte.LautFehler, () => WinTon.LautSetzen(id, v / 100.0)); }
+                int v; if (!verwerfen && int.TryParse(t.Text, out v)) ZahlSetzen(p, v);
                 ZahlZeigen(p);
             };
         }
-        static void ZahlZeigen(Spalte p) { if (p.Zahl.IsKeyboardFocused) return; p.Zahl.Text = p.GeraetLaut + "%"; p.Zahl.Visibility = p.GeraetLaut < 0 ? Visibility.Collapsed : Visibility.Visible; }
+        void ZahlSetzen(Spalte p, int v)
+        {
+            v = Math.Min(!p.Mikro && Lauter.Moeglich ? Lauter.Hoechstens : 100, v); if (p.GeraetId == "" || v == p.GeraetLaut) return;
+            aenderung++; p.GeraetLaut = v; p.ZahlId = p.GeraetId; p.ZahlPumpe.Neu(v); ZahlZeigen(p);
+        }
+        // Plus ist immer da, Minus nur, wenn man es braucht: ueber 100 %, und solange die Maus an der Zahl ist. So bleibt sonst mehr Platz fuer den Namen.
+        void Stufen(Spalte p)
+        {
+            foreach (var f in new FrameworkElement[] { p.Zahl, p.Plus, p.Minus }) { f.MouseEnter += (o, e) => ZahlZeigen(p); f.MouseLeave += (o, e) => { if (p.Plus.IsKeyboardFocused || p.Minus.IsKeyboardFocused) wurzel.Focus(); ZahlZeigen(p); }; }       // danach gehoeren die Pfeiltasten wieder dem Regler
+            p.Minus.LostKeyboardFocus += (o, e) => ZahlZeigen(p);
+        }
+        void ZahlZeigen(Spalte p)
+        {
+            int v = p.GeraetLaut; if (!p.Zahl.IsKeyboardFocused) { p.Zahl.Text = v + "%"; p.Zahl.Visibility = v < 0 ? Visibility.Collapsed : Visibility.Visible; }
+            if (p.Mikro) return;
+            bool plus = v >= 0 && Lauter.Moeglich, minus = plus && (v > 100 || p.Zahl.IsMouseOver || p.Plus.IsMouseOver || p.Minus.IsMouseOver || p.Minus.IsKeyboardFocused);
+            p.Plus.Visibility = plus ? Visibility.Visible : Visibility.Collapsed; p.Minus.Visibility = minus ? Visibility.Visible : Visibility.Collapsed; p.Plus.IsEnabled = v < Lauter.Hoechstens;
+            p.Zahl.Margin = new Thickness(0, 0, plus ? 22 : 0, 0); p.Wahl.Rand = new Thickness(0, 0, minus ? 83 : plus ? 59 : 39, 0);       // die Zahl steht genau in der Mitte zwischen Minus und Plus
+            if (v > 100) p.Zahl.SetResourceReference(Control.ForegroundProperty, "fText"); else p.Zahl.ClearValue(Control.ForegroundProperty);
+        }
 
         void Melden(string text, Exception e) { Protokoll(e); meldung.Text = text; meldungRahmen.Visibility = Visibility.Visible; meldungWeg.Stop(); meldungWeg.Start(); }
         void MeldungWeg() { meldungWeg.Stop(); meldungRahmen.Visibility = Visibility.Collapsed; }
@@ -656,10 +698,10 @@ namespace SonarMixer
 
         internal static void ScalpelloOeffnen() { try { Process.Start(new ProcessStartInfo("https://scalpello.de/#kontakt") { UseShellExecute = true }); } catch (Exception e) { Protokoll(e); } }
 
-        public void Abmelden() { beendet = true; }
+        public void Abmelden() { beendet = true; Lauter.Ende(); }
         void Beenden()
         {
-            beendet = true; var d = SymbolDaten(0); Shell_NotifyIcon(2, ref d); Application.Current.Shutdown();
+            beendet = true; var d = SymbolDaten(0); Shell_NotifyIcon(2, ref d); Lauter.Ende(); Application.Current.Shutdown();
         }
 
         public static void Protokoll(Exception e)
@@ -798,8 +840,8 @@ namespace SonarMixer
         // Ein ausgedachter Stand fuer die Bilder: zeigt das Fenster, ohne dass SteelSeries laeuft und ohne die Geraete dieses PCs.
         static Stand Demo()
         {
-            var s = new Stand { ProfilId = "p1", Ton = new Lautstand { Master = .72, Mikro = .85 } };
-            s.Ausgaenge.Add(new Geraet { Id = "a1", Name = Texte.Kopfhoerer, Detail = "USB Audio", Laut = .64 });
+            var s = new Stand { ProfilId = "p1", Ton = new Lautstand { Master = .72, Mikro = .85 } }; Lauter.Zeigen("a1", 40);
+            s.Ausgaenge.Add(new Geraet { Id = "a1", Name = Texte.Kopfhoerer, Detail = "USB", Laut = 1 });
             s.Ausgaenge.Add(new Geraet { Id = "a2", Name = Texte.Lautsprecher, Detail = "High Definition Audio" });
             s.Ausgaenge.Add(new Geraet { Id = "a3", Name = "Monitor", Detail = "HDMI" });
             s.Ausgaenge.Add(new Geraet { Id = "a4", Name = Texte.Kopfhoerer, Detail = "Bluetooth" });
